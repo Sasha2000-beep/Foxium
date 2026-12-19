@@ -1,0 +1,40 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Reflection;
+using System.Security.Cryptography;
+
+internal static class UpdaterInstallTest
+{
+    static int Main(string[] args)
+    {
+        string fixture = Path.Combine(Path.GetFullPath(args[3]), "upgrade-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(fixture);
+        ZipFile.ExtractToDirectory(args[1], fixture);
+        string root = Path.Combine(fixture, "Foxium");
+        string stage = Path.Combine(fixture, "stage");
+        Directory.CreateDirectory(stage);
+        var type = Assembly.LoadFrom(Path.GetFullPath(args[0])).GetType("FoxiumUpdater", true);
+        var flags = BindingFlags.Static | BindingFlags.NonPublic;
+        type.GetField("root", flags).SetValue(null, root);
+        type.GetMethod("Extract", flags).Invoke(null, new object[] { Path.GetFullPath(args[2]), stage });
+        type.GetMethod("Install", flags).Invoke(null, new object[] { stage, Path.Combine(fixture, "backup") });
+        if (File.ReadAllText(Path.Combine(root, "foxium-version.txt")).Trim() != "202")
+            throw new Exception("Version was not updated");
+        using (var zip = ZipFile.OpenRead(args[2]))
+        using (var sha = SHA256.Create())
+        {
+            foreach (string name in new[] { "Foxium.exe", "FoxiumUpdater.exe", "chrome.dll", "resources.pak" })
+            {
+                byte[] expected, installed;
+                using (var source = zip.GetEntry("Foxium/" + name).Open()) expected = sha.ComputeHash(source);
+                using (var file = File.OpenRead(Path.Combine(root, name))) installed = sha.ComputeHash(file);
+                if (BitConverter.ToString(expected) != BitConverter.ToString(installed))
+                    throw new Exception("File differs after installation: " + name);
+                Console.WriteLine("PASS: " + name);
+            }
+        }
+        Console.WriteLine("PASS: isolated v0.2.1 installation upgraded to version 202");
+        return 0;
+    }
+}

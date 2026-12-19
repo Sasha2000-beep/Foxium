@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Старт — ярлыки сайтов",
+  "version": "1.14.14",
+  "icons": { "64": "icons/tab-google.png" },
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://suggestqueries.google.com/*",
+    "https://suggest.yandex.ru/*",
+    "https://duckduckgo.com/*",
+    "https://api.bing.com/*",
+    "https://search.yahoo.com/*",
+    "https://search.brave.com/*",
+    "https://ac.ecosia.org/*"
+  ],
+  "optional_permissions": ["history", "topSites"],
+  "description": "Быстрый доступ к любимым сайтам и поиск Google на новой вкладке.",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  }
+}

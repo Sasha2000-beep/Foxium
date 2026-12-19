@@ -1,0 +1,15 @@
+{
+  "chromiumVersion": "161.0.8217.0",
+  "chromiumRevision": "18e1ca44e38f74a1ed499754b45d24491a350db1",
+  "gitDependencies": {
+    "V8": "fd71c5835ad2abb15935556784d1e66ccfea6844",
+    "BoringSSL": "a6b31b98e6b8b0760021cfbfc6a4518965346ee8",
+    "WebP": "68dd1c3040d500f56fe7ffb754b1813fb64b5887",
+    "zlib": "99623ef7097352da7993ba614161fd6a311e046e",
+    "SQLite": "6264c87d086bc2db4ed707726915c81e76e36f44",
+    "ANGLE": "1e2fafa5dc006313408f7366dab74f29b40638fa",
+    "Dawn": "a5cd6a0446dbe0e43e9a25251ce8ca5b02a771cf",
+    "SwiftShader": "391ec386e00f0918de2aff8841419bda24cdbf71",
+    "WebRTC": "67c03390d234d0b6cdff0fdb88ce0d5cc8b31425"
+  }
+}

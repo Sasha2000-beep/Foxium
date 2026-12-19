@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<grit latest_public_release="0" current_release="1">
+  <outputs>
+    <output filename="grit/foxium_start_resources.h" type="rc_header">
+      <emit emit_type='prepend'></emit>
+    </output>
+    <output filename="grit/foxium_start_resources_map.cc" type="resource_file_map_source" />
+    <output filename="grit/foxium_start_resources_map.h" type="resource_map_header" />
+    <output filename="foxium_start_resources.pak" type="data_package" />
+  </outputs>
+  <release seq="1">
+    <includes>
+      <include name="IDR_FOXIUM_START_ACCOUNT_MENU_JS" file="foxium_start/account-menu.js" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_APP_JS" file="foxium_start/app.js" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_BACKUP_JS" file="foxium_start/backup.js" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_CONNECTION_JS" file="foxium_start/connection.js" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_CURRENCY_JS" file="foxium_start/currency.js" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_GOOGLE_APPS_JS" file="foxium_start/google-apps.js" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_2IP_PNG" file="foxium_start/icons/2ip.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_ADS_PNG" file="foxium_start/icons/apps/ads.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_ANALYTICS_PNG" file="foxium_start/icons/apps/analytics.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_ARTS_PNG" file="foxium_start/icons/apps/arts.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_BLOGGER_PNG" file="foxium_start/icons/apps/blogger.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_BOOKS_WEBP" file="foxium_start/icons/apps/books.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_CHAT_WEBP" file="foxium_start/icons/apps/chat.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_CLASSROOM_PNG" file="foxium_start/icons/apps/classroom.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_CONTACTS_WEBP" file="foxium_start/icons/apps/contacts.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_DOCS_WEBP" file="foxium_start/icons/apps/docs.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_FI_PNG" file="foxium_start/icons/apps/fi.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_FINANCE_PNG" file="foxium_start/icons/apps/finance.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_FORMS_WEBP" file="foxium_start/icons/apps/forms.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_KEEP_WEBP" file="foxium_start/icons/apps/keep.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_MEET_WEBP" file="foxium_start/icons/apps/meet.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_MERCHANT_PNG" file="foxium_start/icons/apps/merchant.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_MUSIC_PNG" file="foxium_start/icons/apps/music.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_NEWS_PNG" file="foxium_start/icons/apps/news.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_ONE_PNG" file="foxium_start/icons/apps/one.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_PLAY_PNG" file="foxium_start/icons/apps/play.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_SHEETS_WEBP" file="foxium_start/icons/apps/sheets.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_SHOPPING_PNG" file="foxium_start/icons/apps/shopping.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_SLIDES_WEBP" file="foxium_start/icons/apps/slides.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_TASKS_WEBP" file="foxium_start/icons/apps/tasks.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_TRAVEL_PNG" file="foxium_start/icons/apps/travel.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_VIDS_SVG" file="foxium_start/icons/apps/vids.svg" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_VOICE_WEBP" file="foxium_start/icons/apps/voice.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_APPS_WALLET_WEBP" file="foxium_start/icons/apps/wallet.webp" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_CHATGPT_PNG" file="foxium_start/icons/chatgpt.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_GEMINI_PNG" file="foxium_start/icons/gemini.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_GMAIL_ICO" file="foxium_start/icons/gmail.ico" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_GOOGLE_APP_SPRITE_PNG" file="foxium_start/icons/google-app-sprite.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_GOOGLE_CALENDAR_PNG" file="foxium_start/icons/google-calendar.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_GOOGLE_DRIVE_PNG" file="foxium_start/icons/google-drive.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_GOOGLE_MAPS_PNG" file="foxium_start/icons/google-maps.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_GOOGLE_PHOTOS_PNG" file="foxium_start/icons/google-photos.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_GOOGLE_TRANSLATE_PNG" file="foxium_start/icons/google-translate.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_GOOGLE_WORDMARK_PNG" file="foxium_start/icons/google-wordmark.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_GOOGLE_ICO" file="foxium_start/icons/google.ico" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_SEARCH_BING_SVG" file="foxium_start/icons/search-bing.svg" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_SEARCH_BRAVE_PNG" file="foxium_start/icons/search-brave.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_SEARCH_DUCKDUCKGO_PNG" file="foxium_start/icons/search-duckduckgo.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_SEARCH_ECOSIA_PNG" file="foxium_start/icons/search-ecosia.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_SEARCH_YAHOO_PNG" file="foxium_start/icons/search-yahoo.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_SEARCH_YANDEX_PNG" file="foxium_start/icons/search-yandex.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_SPOTIFY_PNG" file="foxium_start/icons/spotify.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_STEAM_PNG" file="foxium_start/icons/steam.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_TAB_BING_PNG" file="foxium_start/icons/tab-bing.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_TAB_BRAVE_PNG" file="foxium_start/icons/tab-brave.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_TAB_DUCKDUCKGO_PNG" file="foxium_start/icons/tab-duckduckgo.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_TAB_ECOSIA_PNG" file="foxium_start/icons/tab-ecosia.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_TAB_GOOGLE_PNG" file="foxium_start/icons/tab-google.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_TAB_YAHOO_PNG" file="foxium_start/icons/tab-yahoo.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_TAB_YANDEX_PNG" file="foxium_start/icons/tab-yandex.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_TWITCH_PNG" file="foxium_start/icons/twitch.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_VIRUSTOTAL_PNG" file="foxium_start/icons/virustotal.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_WHATSAPP_PNG" file="foxium_start/icons/whatsapp.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_ICONS_YOUTUBE_PNG" file="foxium_start/icons/youtube.png" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_INDEX_HTML" file="foxium_start/index.html" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_MANIFEST_JSON" file="foxium_start/manifest.json" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_RECENT_SEARCHES_JS" file="foxium_start/recent-searches.js" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_SEARCH_JS" file="foxium_start/search.js" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_SETTINGS_JS" file="foxium_start/settings.js" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_STYLE_CSS" file="foxium_start/style.css" type="BINDATA" />
+      <include name="IDR_FOXIUM_START_WEATHER_JS" file="foxium_start/weather.js" type="BINDATA" />
+    </includes>
+  </release>
+</grit>

@@ -1,0 +1,50 @@
+# Local profiles, credentials and signing materials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.dpapi
+*.kdbx
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.log
+*.dmp
+*.pdb
+**/User Data/
+**/Default/
+**/Local State
+**/Cookies
+**/Login Data
+**/History
+**/Preferences
+**/Local Storage/
+**/Session Storage/
+**/IndexedDB/
+**/profile-*/
+**/FoxiumSigning/
+start-backup-*.json
+foxium-update-state.json
+foxium-update-disabled
+.foxium-update-*/
+*.local.json
+*.local.ps1
+*.local.gn
+
+# Build and release output
+/work/
+/out/
+/releases/
+/chrome-win/
+/node_modules/
+**/bin/
+**/obj/
+*.exe
+*.dll
+*.zip
+*.7z
+*.tar.gz

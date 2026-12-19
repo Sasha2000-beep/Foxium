@@ -1,0 +1,37 @@
+name: Security checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  source-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Updater security tests
+        shell: pwsh
+        run: ./build/Build-Updater.ps1 -OutputDirectory "$env:RUNNER_TEMP\FoxiumTests"
+      - name: JavaScript syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem extensions/Start -Filter '*.js' | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE) { exit 1 }
+          }
+      - name: Reject sensitive files in the repository
+        shell: pwsh
+        run: |
+          $bad = git ls-files | Where-Object { $_ -match '(?i)(^|/)(\.env(?:$|\.)|FoxiumSigning/|User Data/|Cookies$|Login Data$|Local State$|History$|Preferences$|start-backup-.*\.json$)|\.(dpapi|pfx|p12|pem|key|log|db|sqlite3?)$' -and $_ -ne '.env.example' }
+          if ($bad) { throw 'Potential sensitive material is tracked' }
+  dependency-monitor:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check Chromium and dependency advisories
+        shell: pwsh
+        run: ./build/Check-Dependencies.ps1

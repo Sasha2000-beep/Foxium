@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark">
+  <title>Google</title>
+  <link id="tab-icon" rel="icon" href="data:image/png;base64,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">
+  <link rel="stylesheet" href="style.css">
+  <script src="backup.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="search.js" defer></script>
+  <script src="recent-searches.js" defer></script>
+  <script src="weather.js" defer></script>
+  <script src="currency.js" defer></script>
+  <script src="connection.js" defer></script>
+  <script src="settings.js" defer></script>
+  <script src="google-apps.js" defer></script>
+  <script src="account-menu.js" defer></script>
+</head>
+<body>
+  <nav class="google-links" id="google-links" aria-label="Сервисы Google" hidden>
+    <a class="google-text-link" id="google-mail-link" href="https://mail.google.com/">Почта</a>
+    <a class="google-text-link" id="google-images-link" href="https://images.google.com/">Картинки</a>
+    <button class="google-control" id="google-apps-toggle" type="button" popovertarget="google-apps" aria-label="Приложения Google">
+      <span class="google-apps-icon" aria-hidden="true"></span>
+    </button>
+    <button class="google-control google-account" id="account-toggle" type="button" popovertarget="account-menu" aria-label="Аккаунт Google">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5.5 19v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/></svg>
+      <img id="account-avatar" alt="" hidden>
+    </button>
+  </nav>
+  <a id="weather-widget" class="weather-widget" hidden></a>
+  <div id="currency-widget" hidden></div>
+  <section class="account-menu" id="account-menu" popover aria-labelledby="account-menu-title">
+    <div class="account-heading">
+      <h2 id="account-menu-title">Аккаунт Google</h2>
+      <button type="button" id="close-account-menu" class="icon-button" popovertarget="account-menu" popovertargetaction="hide" aria-label="Закрыть">×</button>
+    </div>
+    <div class="account-summary">
+      <span class="account-badge" id="account-menu-avatar" aria-hidden="true"></span>
+      <div>
+        <a href="https://myaccount.google.com/personal-info">Личные данные</a>
+        <button type="button" id="edit-account-avatar">Изменить аватар вкладки</button>
+      </div>
+    </div>
+    <div class="account-actions">
+      <a href="https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fmyaccount.google.com%2F">Сменить аккаунт</a>
+      <a href="https://accounts.google.com/AddSession?continue=https%3A%2F%2Fmyaccount.google.com%2F">Добавить аккаунт</a>
+      <button type="button" id="open-sign-out">Выйти из всех аккаунтов</button>
+    </div>
+    <div class="account-sign-out" id="account-sign-out" hidden>
+      <p>Выйти из всех аккаунтов Google в этом браузере?</p>
+      <button type="button" class="secondary" id="cancel-sign-out">Отмена</button>
+      <a href="https://accounts.google.com/Logout" class="secondary" id="confirm-sign-out">Выйти</a>
+    </div>
+    <a class="account-feature" id="account-manage" href="https://myaccount.google.com/"><img src="icons/google.ico" alt="">Управление аккаунтом Google</a>
+    <a class="account-feature" href="https://one.google.com/about/google-ai-plans/"><img src="icons/gemini.png" alt="">Google AI Pro</a>
+    <div class="account-policies">
+      <a href="https://policies.google.com/privacy">Политика конфиденциальности</a>
+      <a href="https://policies.google.com/terms">Условия использования</a>
+    </div>
+  </section>
+  <section class="google-apps" id="google-apps" popover aria-label="Приложения Google">
+    <div class="app-favorites">
+      <div class="app-favorites-heading">
+        <h2>Избранное</h2>
+        <button type="button" id="edit-google-favorites" aria-label="Изменить избранное">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 4.5-.8L19 8.7a1.6 1.6 0 0 0 0-2.2l-1.5-1.6a1.6 1.6 0 0 0-2.3 0l-9.4 9.5L5 19Zm8.6-12.4 3.8 3.8"/></svg>
+          <span hidden>Готово</span>
+        </button>
+      </div>
+      <ul id="favorite-google-apps" aria-label="Избранные сервисы"></ul>
+      <p id="google-apps-hint" class="app-hint" hidden></p>
+    </div>
+    <ul id="other-google-apps" aria-label="Каталог сервисов"></ul>
+    <a class="all-google-apps" href="https://about.google/products/">Все сервисы Google</a>
+  </section>
+  <main class="workspace">
+    <section class="search-area" aria-labelledby="heading">
+      <h1 id="heading">
+        <img id="google-search-brand" src="icons/google-wordmark.png" alt="Google" width="272" height="92">
+        <span id="search-brand" hidden><img alt=""><span></span></span>
+      </h1>
+      <div class="search-row">
+        <form class="search" action="https://www.google.com/search" method="get" role="search">
+          <div class="attachments">
+            <button type="button" class="search-icon" id="attachments-toggle" aria-label="Добавить вложение" aria-expanded="false" aria-controls="attachments-panel" title="Добавить вложение">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <div class="attachments-panel" id="attachments-panel" hidden>
+              <button type="button" id="add-image">Добавить изображения</button>
+              <button type="button" id="add-file">Добавить файлы</button>
+            </div>
+          </div>
+          <input type="search" name="q" placeholder="Google" aria-label="Поиск в Google" aria-controls="recent-searches" autocomplete="off">
+          <button type="button" class="search-icon" id="voice-search" aria-label="Голосовой ввод" aria-pressed="false" title="Голосовой ввод">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9.5 21h5"/></svg>
+          </button>
+          <button type="button" class="search-icon" id="image-search" aria-label="Поиск по изображению" title="Поиск по изображению">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V7a2 2 0 0 1 2-2h3m6 0h3a2 2 0 0 1 2 2v3M4 15v2a2 2 0 0 0 2 2h3"/><circle cx="12" cy="12" r="3.5"/><path d="M18 16v5m-2.5-2.5h5"/></svg>
+          </button>
+          <a class="ai-mode" id="ai-mode" href="https://www.google.com/ai" title="Режим ИИ в Поиске Google">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 2.5a4.5 4.5 0 0 0 4 4 4.5 4.5 0 0 0-4 4 4.5 4.5 0 0 0-4-4 4.5 4.5 0 0 0 4-4Z"/><path d="M11 7a5.5 5.5 0 1 0 4.5 6.4m-.5 2.6 4 4"/></svg>
+            <span>Режим ИИ</span>
+          </a>
+          <section class="recent-searches" id="recent-searches" aria-label="Недавние запросы" hidden>
+            <ul id="recent-list"></ul>
+            <p class="recent-empty" id="recent-empty" role="status" hidden>Здесь появятся твои запросы.</p>
+          </section>
+        </form>
+        <button class="primary" id="add" type="button" hidden><span aria-hidden="true">+</span> Добавить сайт</button>
+      </div>
+      <p class="search-status" id="search-status" role="status" hidden></p>
+    </section>
+
+    <section class="library" aria-label="Ярлыки сайтов">
+      <div id="grid" class="grid"></div>
+      <p class="empty" id="empty" hidden>Нажми «Добавить сайт», чтобы создать первый ярлык.</p>
+      <p class="status" id="status" role="status"></p>
+    </section>
+  </main>
+
+  <div class="connection-indicator" id="connection-indicator" role="group" aria-label="Интернет" aria-describedby="connection-tooltip" tabindex="0" hidden>
+    <svg class="connection-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <g class="connection-segments">
+        <circle cx="12" cy="19.5" r="1.4"/>
+        <path d="M9 15.7a4.5 4.5 0 0 1 6 0"/>
+        <path d="M5.8 12.1a9.2 9.2 0 0 1 12.4 0"/>
+        <path d="M2.5 8.5a14 14 0 0 1 19 0"/>
+      </g>
+      <g class="connection-slash"><path d="M6 21 18.5 3"/><path d="M6 21 18.5 3"/></g>
+    </svg>
+    <span class="connection-label" role="status"></span>
+    <div class="connection-tooltip" id="connection-tooltip" role="tooltip">
+      <strong id="connection-summary"></strong>
+      <dl class="connection-metrics" hidden>
+        <dt>Скорость загрузки</dt><dd id="connection-speed"></dd>
+        <dt>Пинг</dt><dd id="connection-ping"></dd>
+      </dl>
+    </div>
+  </div>
+  <button class="settings-open" id="open-settings" type="button" aria-label="Настроить новую вкладку" aria-haspopup="dialog" aria-controls="settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 4.5-.8L19 8.7a1.6 1.6 0 0 0 0-2.2l-1.5-1.6a1.6 1.6 0 0 0-2.3 0l-9.4 9.5L5 19Zm8.6-12.4 3.8 3.8"/></svg>
+  </button>
+  <dialog id="settings" class="settings" aria-labelledby="settings-title">
+    <div class="settings-heading">
+      <h2 id="settings-title">Настройки вкладки</h2>
+      <button class="icon-button" id="close-settings" type="button" aria-label="Закрыть" autofocus>×</button>
+    </div>
+    <div class="settings-body">
+      <section class="settings-section" aria-labelledby="appearance-heading">
+        <h3 id="appearance-heading">Внешний вид</h3>
+        <div class="theme-sample" id="theme-sample" aria-hidden="true"><span></span><i></i><i></i><i></i></div>
+        <fieldset class="theme-modes">
+          <legend>Режим оформления</legend>
+          <label><input type="radio" name="theme-mode" value="light"><span>Светлый</span></label>
+          <label><input type="radio" name="theme-mode" value="dark"><span>Тёмный</span></label>
+          <label><input type="radio" name="theme-mode" value="system"><span>Как в системе</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Цвет фона</legend>
+          <div class="theme-palette" id="theme-palette"></div>
+        </fieldset>
+        <button class="settings-reset" id="reset-theme" type="button">Сбросить оформление</button>
+      </section>
+      <section class="settings-section" aria-labelledby="page-elements-heading">
+        <h3 id="page-elements-heading">Элементы вкладки</h3>
+        <label class="setting-line"><span>Показывать панель Google справа вверху</span><input id="show-google-links" type="checkbox" role="switch" aria-controls="google-links"></label>
+        <fieldset id="google-link-settings">
+          <legend>Кнопки панели Google</legend>
+          <label class="setting-line"><span>Почта</span><input name="google-control" value="showGoogleMail" type="checkbox" role="switch" aria-controls="google-mail-link"></label>
+          <label class="setting-line"><span>Картинки</span><input name="google-control" value="showGoogleImages" type="checkbox" role="switch" aria-controls="google-images-link"></label>
+          <label class="setting-line"><span>Меню приложений</span><input name="google-control" value="showGoogleApps" type="checkbox" role="switch" aria-controls="google-apps-toggle"></label>
+          <label class="setting-line"><span>Аватар</span><input name="google-control" value="showGoogleAvatar" type="checkbox" role="switch" aria-controls="account-toggle"></label>
+        </fieldset>
+        <label class="setting-line"><span>Показывать значок интернета</span><input id="show-connection" type="checkbox" role="switch" aria-controls="connection-indicator"></label>
+      </section>
+      <section class="settings-section" aria-labelledby="currency-heading">
+        <h3 id="currency-heading">Курсы валют</h3>
+        <label class="setting-line"><span>Показывать курсы под погодой</span><input id="currency-visible" type="checkbox" role="switch"></label>
+        <div id="currency-pairs"></div>
+      </section>
+      <section class="settings-section" aria-labelledby="weather-heading">
+        <h3 id="weather-heading">Погода</h3>
+        <label class="setting-line"><span>Показывать погоду под аватаром</span><input id="weather-visible" type="checkbox" role="switch"></label>
+        <form id="weather-search" class="ai-settings-form">
+          <label for="weather-city">Город</label>
+          <input id="weather-city" type="search" maxlength="100" required minlength="2" placeholder="Название города">
+          <button type="submit" class="secondary">Найти город</button>
+        </form>
+        <p id="weather-status" role="status"></p>
+        <div id="weather-results"></div>
+        <p class="muted">Данные виджета — <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
+      </section>
+      <section class="settings-section" aria-labelledby="shortcut-settings-heading">
+        <h3 id="shortcut-settings-heading">Ярлыки</h3>
+        <label class="setting-line"><span>Показывать ярлыки</span><input id="show-shortcuts" type="checkbox" role="switch"></label>
+        <label class="setting-line"><span>Показывать кнопку «Добавить сайт»</span><input id="show-add-site" type="checkbox" role="switch"></label>
+        <fieldset class="shortcut-modes" id="shortcut-modes">
+          <legend>Какие сайты показывать</legend>
+          <label><input type="radio" name="shortcut-mode" value="mine"> Мои ярлыки</label>
+          <label><input type="radio" name="shortcut-mode" value="frequent"> Часто посещаемые сайты</label>
+        </fieldset>
+      </section>
+      <section class="settings-section" aria-labelledby="search-settings-heading">
+        <h3 id="search-settings-heading">Настройки поиска</h3>
+        <label class="search-engine-setting" for="search-engine">
+          Поисковик для новой вкладки
+          <select id="search-engine"></select>
+        </label>
+      </section>
+      <section class="settings-section" aria-labelledby="ai-settings-heading">
+        <h3 id="ai-settings-heading">Режим ИИ</h3>
+        <form class="ai-settings-form" id="ai-settings-form">
+          <label for="ai-destination">Ссылка на ИИ‑сервис</label>
+          <input id="ai-destination" type="text" inputmode="url" autocomplete="off" placeholder="Например, https://chatgpt.com/" maxlength="4096" aria-describedby="ai-settings-hint">
+          <p id="ai-settings-hint" class="muted">Пустая ссылка возвращает Режим ИИ Google.</p>
+          <button class="primary" type="submit">Сохранить</button>
+          <p class="ai-settings-status" id="ai-settings-status" role="status" hidden></p>
+        </form>
+      </section>
+      <details class="settings-section">
+        <summary>Кнопки поиска</summary>
+        <label class="setting-line"><span>Меню вложений</span><input name="search-tool" value="attachments" type="checkbox" role="switch"></label>
+        <label class="setting-line"><span>Голосовой ввод</span><input name="search-tool" value="voice" type="checkbox" role="switch"></label>
+        <label class="setting-line"><span>Поиск по фото</span><input name="search-tool" value="image" type="checkbox" role="switch"></label>
+        <label class="setting-line"><span>Режим ИИ</span><input name="search-tool" value="ai" type="checkbox" role="switch"></label>
+      </details>
+      <section class="settings-section" aria-labelledby="privacy-heading">
+        <h3 id="privacy-heading">Приватность</h3>
+        <label><input id="privacy-suggestions" type="checkbox"> Отправлять ввод поисковику для подсказок</label>
+        <label><input id="privacy-icons" type="checkbox"> Загружать внешние иконки сайтов</label>
+        <label><input id="privacy-sync" type="checkbox"> Синхронизировать настройки и ярлыки через облако</label>
+        <p>Ссылки на частные сайты и резервные копии могут содержать личные данные.</p>
+      </section>
+      <section class="settings-section" aria-labelledby="backup-heading">
+        <h3 id="backup-heading">Резервная копия</h3>
+        <p class="muted">Импорт заменит ярлыки, настройки и избранное данными из файла.</p>
+        <div class="backup-actions">
+          <button type="button" class="secondary" id="backup-export">Экспортировать</button>
+          <button type="button" class="secondary" id="backup-import">Импортировать</button>
+        </div>
+        <input type="file" id="backup-file" accept="application/json,.json" hidden>
+        <p class="settings-message" role="status" id="backup-status"></p>
+      </section>
+      <p class="settings-message" id="settings-message" role="status" hidden></p>
+    </div>
+  </dialog>
+
+  <dialog id="avatar-dialog" aria-labelledby="avatar-heading" closedby="any">
+    <div class="editor-heading">
+      <h2 id="avatar-heading">Аватар вкладки</h2>
+      <button class="icon-button" id="close-avatar" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <div class="avatar-actions">
+      <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" hidden>
+      <button class="secondary" id="choose-avatar" type="button" autofocus>Выбрать фото</button>
+      <button class="settings-reset" id="remove-avatar" type="button" hidden>Убрать фото</button>
+    </div>
+    <p class="settings-message" id="avatar-status" role="status" hidden></p>
+  </dialog>
+
+  <dialog class="lens-dialog" id="lens-dialog" aria-labelledby="lens-title">
+    <div class="editor-heading">
+      <h2 id="lens-title">Поиск по изображению</h2>
+      <button class="icon-button" id="close-lens" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <div class="lens-panel">
+      <form class="lens-upload" id="lens-upload" action="https://lens.google.com/v3/upload" method="post" enctype="multipart/form-data">
+        <input id="lens-file" name="encoded_image" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/tiff,image/avif,image/x-icon,image/heic,image/heif" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-4 3 2 4-4 4 4"/></svg>
+        <div>
+          <p>Перетащи изображение для поиска в Google Объективе</p>
+          <button type="button" class="secondary" id="choose-photo">Выбрать файл</button>
+        </div>
+      </form>
+      <div class="lens-divider">или</div>
+      <form class="lens-url-form" id="lens-url-form" action="https://lens.google.com/v3/upload" method="get">
+        <input id="lens-url" name="url" type="url" placeholder="Ссылка на изображение" aria-label="Ссылка на изображение" maxlength="2000" required>
+        <input name="ep" value="cntpubu" type="hidden">
+        <button class="primary" type="submit">Поиск</button>
+      </form>
+      <p class="error" id="lens-error" role="alert" hidden></p>
+    </div>
+  </dialog>
+
+  <input id="document-file" type="file" multiple hidden>
+  <dialog id="documents-dialog" aria-labelledby="documents-title">
+    <div class="editor-heading">
+      <h2 id="documents-title">Выбранные файлы</h2>
+      <button class="icon-button" id="close-documents" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <ul class="selected-files" id="selected-files"></ul>
+    <p class="muted">Прикрепи файлы через «+» на странице Режима ИИ Google.</p>
+    <div class="editor-actions">
+      <a class="primary" href="https://www.google.com/ai" target="_blank" rel="noopener">Открыть Режим ИИ</a>
+    </div>
+  </dialog>
+
+  <dialog id="editor" aria-labelledby="editor-title" closedby="any">
+    <form id="site-form" class="editor-form">
+      <div class="editor-heading">
+        <h2 id="editor-title">Добавить сайт</h2>
+        <button class="icon-button" id="close" type="button" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="m7 7 10 10M17 7 7 17"/>
+          </svg>
+        </button>
+      </div>
+      <label for="address">Адрес сайта</label>
+      <input id="address" type="text" inputmode="url" autocomplete="off" placeholder="example.com" maxlength="4096" required autofocus>
+      <label for="name">Название</label>
+      <input id="name" type="text" autocomplete="off" maxlength="80" placeholder="Название сайта">
+      <p id="editor-error" class="error" role="alert" hidden></p>
+      <div class="editor-actions">
+        <button id="delete" type="button" class="danger" hidden>Удалить</button>
+        <button type="submit" class="primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="tile">
+    <article class="tile">
+      <a class="site">
+        <span class="site-icon" aria-hidden="true"></span>
+        <span class="site-name"></span>
+      </a>
+      <button class="shortcut-remove icon-button" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="m7 7 10 10M17 7 7 17"/>
+        </svg>
+      </button>
+      <button class="edit icon-button" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13.5 6.5l4 4M5 19l4.8-.9L19 8.9a1.4 1.4 0 0 0 0-2l-1.9-1.9a1.4 1.4 0 0 0-2 0L6 14.2 5 19Z"/>
+        </svg>
+      </button>
+    </article>
+  </template>
+</body>
+</html>
