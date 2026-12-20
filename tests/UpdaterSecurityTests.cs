@@ -4,6 +4,8 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Text;
 
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2")]
+
 internal static class UpdaterSecurityTests
 {
     static Type updater;
@@ -34,6 +36,8 @@ internal static class UpdaterSecurityTests
 
     static int Main(string[] args)
     {
+        AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
+        AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
         updater = Assembly.LoadFrom(Path.GetFullPath(args[0])).GetType("FoxiumUpdater", true);
         string directory = Path.Combine(Path.GetTempPath(), "foxium-security-test-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -62,6 +66,24 @@ internal static class UpdaterSecurityTests
             using (var writer = new StreamWriter(file.CreateEntry("Foxium/../escaped.exe").Open())) writer.Write("test");
             Reject("ZIP path escape", () => Call("Extract", zip, stage));
             Check(!File.Exists(Path.Combine(directory, "escaped.exe")), "ZIP did not write outside staging");
+            string longDirectory = Path.Combine(directory, new string('a', 100), new string('b', 100), new string('c', 35));
+            Directory.CreateDirectory((string)Call("LongPath", longDirectory));
+            string longArchive = Path.Combine(directory, "long.zip");
+            using (var file = ZipFile.Open(longArchive, ZipArchiveMode.Create))
+            using (var writer = new StreamWriter(file.CreateEntry("Foxium/resources/test.txt").Open())) writer.Write("long path test");
+            Call("Extract", longArchive, longDirectory);
+            string longFile = Path.Combine(longDirectory, "resources", "test.txt");
+            Check(longFile.Length > 260 && File.ReadAllText((string)Call("LongPath", longFile)) == "long path test", "extract beyond MAX_PATH");
+            string installRoot = Path.Combine(longDirectory, "install");
+            string installFile = Path.Combine(installRoot, "resources", "test.txt");
+            Directory.CreateDirectory((string)Call("LongPath", Path.GetDirectoryName(installFile)));
+            File.WriteAllText((string)Call("LongPath", installFile), "old file");
+            updater.GetField("root", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, installRoot);
+            string separateStage = Path.Combine(directory, "install-stage");
+            Directory.CreateDirectory(separateStage);
+            Call("Extract", longArchive, separateStage);
+            Call("Install", separateStage, Path.Combine(directory, "backup"));
+            Check(File.ReadAllText((string)Call("LongPath", installFile)) == "long path test", "replace file beyond MAX_PATH");
             if (args.Length > 1)
             {
                 byte[] signed = File.ReadAllBytes(args[1]);
@@ -75,6 +97,6 @@ internal static class UpdaterSecurityTests
             Console.WriteLine("Security tests passed: " + checks);
             return 0;
         }
-        finally { Directory.Delete(directory, true); }
+        finally { Directory.Delete((string)Call("LongPath", directory), true); }
     }
 }

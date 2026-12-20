@@ -18,9 +18,21 @@ jobs:
       - name: JavaScript syntax
         shell: pwsh
         run: |
-          Get-ChildItem extensions/Start -Filter '*.js' | ForEach-Object {
+          Get-ChildItem extensions/Start,tests -File | Where-Object Extension -in '.js','.mjs' | ForEach-Object {
             node --check $_.FullName
             if ($LASTEXITCODE) { exit 1 }
+          }
+      - name: Verify the supplemental phishing list
+        shell: pwsh
+        run: |
+          $meta = Get-Content security-data/metadata.json -Raw | ConvertFrom-Json
+          $file = Get-Item security-data/foxium-phishing-domains.txt
+          $domains = [IO.File]::ReadAllLines($file.FullName)
+          if ($meta.source -ne 'https://hole.cert.pl/domains/v2/domains.txt' -or
+              $file.Length -ne $meta.bytes -or $domains.Length -ne $meta.entries -or
+              (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $meta.sha256 -or
+              ($domains | Where-Object { $_ -notmatch '^[A-Za-z0-9.-]{3,253}$' } | Select-Object -First 1)) {
+            throw 'Invalid phishing list snapshot'
           }
       - name: Reject sensitive files in the repository
         shell: pwsh

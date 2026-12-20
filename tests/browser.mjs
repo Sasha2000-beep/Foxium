@@ -19,13 +19,15 @@ export async function until(fn,timeout=8000){
 export const collectionTimers='--gc-memory-reducer-start-delay-ms=6000 --memory-reducer-delay-ms=3000 --memory-pool-timeout=3';
 export const reclaimFlags=collectionTimers+' --cppgc-decommit-free-memory';
 export const relaxedTimers='--gc-memory-reducer-start-delay-ms=6000 --memory-pool-timeout=3 --cppgc-decommit-free-memory';
-export async function launch({binary=exe,extension,offline=false,lang='ru',gui=false,prepare,fixture=false,features,browserOnly=false,classicDiscard=false,disabled=[],earlyReclaim=false,decommit=false,relaxed=false,benchmarkProfile}={}){
+export async function launch({binary=exe,extension,offline=false,lang='ru',gui=false,prepare,fixture=false,features,browserOnly=false,classicDiscard=false,disabled=[],earlyReclaim=false,decommit=false,relaxed=false,benchmarkProfile,extraFlags=[],backgroundNetworking=false}={}){
   mkdirSync(work,{recursive:true});
   if(benchmarkProfile!==undefined&&!/^cpu-[a-zA-Z0-9]{6}$/.test(benchmarkProfile))throw Error('Invalid test profile');
   const profile=benchmarkProfile?join(work,benchmarkProfile):mkdtempSync(join(work,'profile-'));
   if(prepare)prepare(profile);
-  const flags=['--no-first-run','--no-default-browser-check','--disable-background-networking',
+  const flags=['--no-first-run','--no-default-browser-check',
     '--user-data-dir='+profile,'--lang='+lang,'--remote-debugging-pipe'];
+  if(!backgroundNetworking)flags.push('--disable-background-networking');
+  flags.push(...extraFlags);
   if(!gui)flags.push('--headless');
   if(fixture)flags.push('--no-proxy-server','--host-resolver-rules=MAP *.test 127.0.0.1, MAP * ~NOTFOUND');
   else if(offline)flags.push('--host-resolver-rules=MAP * ~NOTFOUND');

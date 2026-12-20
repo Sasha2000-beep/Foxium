@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$ChromiumSource)
 $ErrorActionPreference = 'Stop'
 $source = (Resolve-Path -LiteralPath $ChromiumSource).Path
 $project = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$revision = '18e1ca44e38f74a1ed499754b45d24491a350db1'
+$revision = '3dacba2955826493d51e29f0f3ef29a9812225af'
 if ((git -C $source rev-parse HEAD) -ne $revision) { throw 'Incorrect Chromium revision' }
 if (git -C $source status --porcelain --untracked-files=no) { throw 'Use an unmodified Chromium checkout' }
 $patch = Join-Path $project 'patches/chromium.patch'

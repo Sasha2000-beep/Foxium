@@ -19,7 +19,8 @@ internal static class UpdaterInstallTest
         type.GetField("root", flags).SetValue(null, root);
         type.GetMethod("Extract", flags).Invoke(null, new object[] { Path.GetFullPath(args[2]), stage });
         type.GetMethod("Install", flags).Invoke(null, new object[] { stage, Path.Combine(fixture, "backup") });
-        if (File.ReadAllText(Path.Combine(root, "foxium-version.txt")).Trim() != "202")
+        string expectedVersion = args.Length > 4 ? args[4] : "203";
+        if (File.ReadAllText(Path.Combine(root, "foxium-version.txt")).Trim() != expectedVersion)
             throw new Exception("Version was not updated");
         using (var zip = ZipFile.OpenRead(args[2]))
         using (var sha = SHA256.Create())
@@ -34,7 +35,7 @@ internal static class UpdaterInstallTest
                 Console.WriteLine("PASS: " + name);
             }
         }
-        Console.WriteLine("PASS: isolated v0.2.1 installation upgraded to version 202");
+        Console.WriteLine("PASS: isolated installation upgraded to version " + expectedVersion);
         return 0;
     }
 }

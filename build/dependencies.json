@@ -1,15 +1,18 @@
 {
-  "chromiumVersion": "161.0.8217.0",
-  "chromiumRevision": "18e1ca44e38f74a1ed499754b45d24491a350db1",
+  "chromiumVersion": "161.0.8219.4",
+  "chromiumRevision": "3dacba2955826493d51e29f0f3ef29a9812225af",
   "gitDependencies": {
-    "V8": "fd71c5835ad2abb15935556784d1e66ccfea6844",
-    "BoringSSL": "a6b31b98e6b8b0760021cfbfc6a4518965346ee8",
-    "WebP": "68dd1c3040d500f56fe7ffb754b1813fb64b5887",
+    "V8": "f24caf2b208024b2e2c6b5beb47d7bdb18803832",
+    "BoringSSL": "cb7ef9efe698a3bc9cc056c71724c57591cfb2b2",
+    "WebP": "ad9b751336569443faf5ce8a8307d4b17a176af8",
     "zlib": "99623ef7097352da7993ba614161fd6a311e046e",
     "SQLite": "6264c87d086bc2db4ed707726915c81e76e36f44",
-    "ANGLE": "1e2fafa5dc006313408f7366dab74f29b40638fa",
-    "Dawn": "a5cd6a0446dbe0e43e9a25251ce8ca5b02a771cf",
+    "FFmpeg": "6c7ee778ffcc6c587806677d7d6b7e1c901409d9",
+    "ICU": "d3c612f4414600bd06a68db89944df130b5bc248",
+    "Skia": "037779d26b1493b065e188fd09b253aa5c5cfa93",
+    "ANGLE": "adb499ff40d19fafd03a2ed73c0d819153e371ee",
+    "Dawn": "48844d8a3b785f3d5128e2743580c7b24142a8b2",
     "SwiftShader": "391ec386e00f0918de2aff8841419bda24cdbf71",
-    "WebRTC": "67c03390d234d0b6cdff0fdb88ce0d5cc8b31425"
+    "WebRTC": "4861d8c0bf592de7af462ca4f507f86f9f281796"
   }
 }
