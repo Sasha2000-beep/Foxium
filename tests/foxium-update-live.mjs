@@ -5,12 +5,13 @@ import { launch, until, wait } from './browser.mjs';
 
 const binary = process.argv[2];
 const report = process.argv[3];
-const expectedVersion = process.argv[4] || '202';
+const expectedVersion = process.argv[4] || '203';
+const installedVersion = process.argv[5] || '202';
 const directory = dirname(binary);
 const statePath = join(directory, 'foxium-update-state.json');
 const versionPath = join(directory, 'foxium-version.txt');
 if (!directory.includes('FoxiumLiveUpdate-') ||
-    readFileSync(versionPath, 'utf8').trim() !== '100') {
+    readFileSync(versionPath, 'utf8').trim() !== installedVersion) {
   throw Error('Use an isolated live update installation');
 }
 const browser = await launch({ binary, gui: true, offline: true });

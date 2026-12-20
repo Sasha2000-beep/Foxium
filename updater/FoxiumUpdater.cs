@@ -10,6 +10,8 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2")]
+
 internal static class FoxiumUpdater
 {
     const string Feed = "https://github.com/Sasha2000-beep/Foxium/releases/latest/download/foxium-update.json";
@@ -25,6 +27,10 @@ internal static class FoxiumUpdater
 
     static int Main(string[] args)
     {
+        // Keep the modern .NET path implementation in both launcher and worker.
+        // These switches do not alter Windows system policy.
+        AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
+        AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
         if (args.Length != 4 && args.Length != 5) return 2;
         if (args.Length == 5 && args[4] != "worker") return 2;
         if (args[3] != "automatic" && args[3] != "manual") return 2;
@@ -33,13 +39,13 @@ internal static class FoxiumUpdater
         if (!Int32.TryParse(args[2], out parent)) return 2;
         if (parent <= 0) return 2;
         automatic = args[3] == "automatic";
-        if (!File.Exists(Path.Combine(root, "Foxium.exe"))) return 2;
+        if (!File.Exists(LongPath(Path.Combine(root, "Foxium.exe")))) return 2;
         RejectLinks(root);
         // Run from a temporary copy so the update may replace the updater itself.
         if (args.Length == 4)
         {
             string temporary = Path.Combine(Path.GetTempPath(), "FoxiumUpdater-" + Guid.NewGuid().ToString("N") + ".exe");
-            File.Copy(System.Reflection.Assembly.GetExecutingAssembly().Location, temporary);
+            File.Copy(LongPath(System.Reflection.Assembly.GetExecutingAssembly().Location), LongPath(temporary));
             Process.Start(new ProcessStartInfo(temporary, String.Join(" ", args.Select(Quote)) + " worker") { UseShellExecute = false, CreateNoWindow = true });
             return 0;
         }
@@ -57,7 +63,7 @@ internal static class FoxiumUpdater
 
     static void Run()
     {
-        if (automatic && File.Exists(Path.Combine(root, "foxium-update-disabled"))) return;
+        if (automatic && File.Exists(LongPath(Path.Combine(root, "foxium-update-disabled")))) return;
         Status("checking", "Проверка обновлений…");
         ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
         string feed = Feed;
@@ -71,7 +77,7 @@ internal static class FoxiumUpdater
         int installed = ReadInstalledVersion(Path.Combine(root, "foxium-version.txt"));
         if (release.version <= installed) { Status("current", "Установлена последняя версия Foxium."); return; }
         if (release.size <= 0 || release.size > 2000000000L) throw new InvalidDataException("Недопустимый размер обновления.");
-        string work = Path.Combine(root, ".foxium-update-" + Guid.NewGuid().ToString("N"));
+        string work = LongPath(Path.Combine(root, ".foxium-update-" + Guid.NewGuid().ToString("N")));
         RejectLinks(work);
         Directory.CreateDirectory(work);
         bool preserveRecovery = false;
@@ -91,7 +97,7 @@ internal static class FoxiumUpdater
                 if (!File.Exists(Path.Combine(stage, required))) throw new InvalidDataException("В пакете отсутствует " + required);
             if (File.ReadAllText(Path.Combine(stage, "foxium-version.txt")).Trim() != release.version.ToString())
                 throw new InvalidDataException("Версия пакета не совпадает с манифестом.");
-            if (automatic && File.Exists(Path.Combine(root, "foxium-update-disabled"))) { Status("idle", "Автообновление выключено."); return; }
+            if (automatic && File.Exists(LongPath(Path.Combine(root, "foxium-update-disabled")))) { Status("idle", "Автообновление выключено."); return; }
             Status("ready", "Обновление проверено. Foxium перезапустится.");
             DateTime deadline = DateTime.UtcNow.AddMinutes(2);
             while (BrowserRunning())
@@ -194,6 +200,7 @@ internal static class FoxiumUpdater
     static int ReadInstalledVersion(string path)
     {
         RejectLinks(path);
+        path = LongPath(path);
         int version;
         if (!File.Exists(path) || !Int32.TryParse(File.ReadAllText(path), out version) || version <= 0)
             throw new InvalidDataException("Не удалось подтвердить установленную версию.");
@@ -227,14 +234,14 @@ internal static class FoxiumUpdater
     {
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         long total = 0;
-        using (var zip = ZipFile.OpenRead(package))
+        using (var zip = ZipFile.OpenRead(LongPath(package)))
         {
             foreach (var entry in zip.Entries)
             {
                 if (entry.Name.Length == 0) continue;
                 if (!entry.FullName.StartsWith("Foxium/", StringComparison.Ordinal)) throw new InvalidDataException("Неверная структура архива.");
                 string path = entry.FullName.Substring("Foxium/".Length);
-                string destination = SafePath(stage, path);
+                string destination = LongPath(SafePath(stage, path));
                 if (!paths.Add(destination) || ForbiddenArchivePath(path))
                     throw new InvalidDataException("Недопустимый файл в архиве.");
                 total += entry.Length;
@@ -255,6 +262,17 @@ internal static class FoxiumUpdater
         if (!result.StartsWith(directory.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Путь вне каталога Foxium.");
         return result;
+    }
+
+    // Apply the Windows extended-length prefix only to an absolute, validated
+    // filesystem path. The path validator rejects alternate streams, devices,
+    // dot segments and directory escapes before this conversion.
+    static string LongPath(string path)
+    {
+        string full = Path.GetFullPath(path);
+        if (full.StartsWith(@"\\?\", StringComparison.Ordinal)) return full;
+        if (full.StartsWith(@"\\", StringComparison.Ordinal)) return @"\\?\UNC\" + full.Substring(2);
+        return @"\\?\" + full;
     }
 
     static bool SafePathPart(string part)
@@ -282,7 +300,7 @@ internal static class FoxiumUpdater
         {
             try
             {
-                if ((File.GetAttributes(check) & FileAttributes.ReparsePoint) != 0)
+                if ((File.GetAttributes(LongPath(check)) & FileAttributes.ReparsePoint) != 0)
                     throw new IOException("Недопустимая ссылка в каталоге Foxium.");
             }
             catch (FileNotFoundException) { }
@@ -303,6 +321,8 @@ internal static class FoxiumUpdater
 
     static void Install(string stage, string backup)
     {
+        stage = LongPath(stage);
+        backup = LongPath(backup);
         var changed = new List<string>();
         Directory.CreateDirectory(backup);
         try
@@ -313,7 +333,7 @@ internal static class FoxiumUpdater
             {
                 if (BrowserRunning()) throw new IOException("Foxium снова запущен. Установка отложена.");
                 string relative = file.Substring(stage.Length + 1);
-                string destination = SafePath(root, relative);
+                string destination = LongPath(SafePath(root, relative));
                 string previous = SafePath(backup, relative);
                 RejectLinks(destination);
                 RejectLinks(previous);
@@ -331,7 +351,7 @@ internal static class FoxiumUpdater
         {
             foreach (string relative in changed.AsEnumerable().Reverse())
             {
-                string destination = SafePath(root, relative);
+                string destination = LongPath(SafePath(root, relative));
                 string previous = SafePath(backup, relative);
                 RejectLinks(destination);
                 RejectLinks(previous);
@@ -346,6 +366,7 @@ internal static class FoxiumUpdater
     {
         string path = Path.Combine(root, "foxium-update-state.json");
         RejectLinks(path);
+        path = LongPath(path);
         string temporary = path + "." + Guid.NewGuid().ToString("N");
         File.WriteAllText(temporary, Json.Serialize(new { state, message, pid = parent }), new UTF8Encoding(false));
         if (File.Exists(path)) File.Replace(temporary, path, null, true);

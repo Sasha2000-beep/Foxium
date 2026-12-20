@@ -1,5 +1,6 @@
 * text=auto eol=lf
 patches/*.patch -text whitespace=-blank-at-eol
+security-data/foxium-phishing-domains.txt -text -diff
 *.png binary
 *.ico binary
 *.webp binary

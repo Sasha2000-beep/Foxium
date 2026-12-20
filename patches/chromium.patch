@@ -1,5 +1,5 @@
 diff --git a/chrome/app/chromium_strings.grd b/chrome/app/chromium_strings.grd
-index c09aa38521..be491a4171 100644
+index 6154a831d0..d67ab5f3ac 100644
 --- a/chrome/app/chromium_strings.grd
 +++ b/chrome/app/chromium_strings.grd
 @@ -294,10 +294,10 @@ If you update this file, be sure also to update google_chrome_strings.grd. -->
@@ -6955,7 +6955,7 @@ index 443348989f..6382b6fe63 100644
  #if BUILDFLAG(ENABLE_PROCESS_SINGLETON)
    // Allow ProcessSingleton to process messages.
 diff --git a/chrome/browser/extensions/BUILD.gn b/chrome/browser/extensions/BUILD.gn
-index bf0a1a4317..42c536dfaa 100644
+index cfd4dbb973..ba781f8b97 100644
 --- a/chrome/browser/extensions/BUILD.gn
 +++ b/chrome/browser/extensions/BUILD.gn
 @@ -575,6 +575,7 @@ source_set("extensions") {
@@ -7307,7 +7307,7 @@ index b25b3f1e5d..9bd20be1ce 100644
        prefs::kSearchSuggestEnabled,
        true,
 diff --git a/chrome/browser/resources/BUILD.gn b/chrome/browser/resources/BUILD.gn
-index 7d8142241e..abaae43c90 100644
+index 010ca036fb..6d61eb8897 100644
 --- a/chrome/browser/resources/BUILD.gn
 +++ b/chrome/browser/resources/BUILD.gn
 @@ -52,6 +52,7 @@ group("resources") {
@@ -7538,11 +7538,28 @@ index d28dd34dc3..300ab6dda5 100644
    // <if expr="not is_chromeos">
    override willUpdate(changedProperties: PropertyValues<this>) {
      super.willUpdate(changedProperties);
+diff --git a/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts b/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
+index 74be845ba3..b418866ee3 100644
+--- a/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
++++ b/chrome/browser/resources/settings/privacy_page/security/security_page.html.ts
+@@ -17,6 +17,12 @@ export function getHtml(this: SettingsSecurityPageElement) {
+     route-path="${this.routePath}">
+   <div id="safeBrowsingSection">
+     <h2 class="cr-title-text">$i18n{safeBrowsingSectionLabel}</h2>
++    <div id="foxiumProtectionStatus" class="cr-row two-line" role="status">
++      <div class="flex">
++        <div>$i18n{foxiumSafeBrowsingNetworkStatus}</div>
++        <div class="cr-secondary-text">$i18n{foxiumThreatListStatus}</div>
++      </div>
++    </div>
+     <settings-radio-group id="safeBrowsingRadioGroup" no-set-pref
+         data-setting-id="${SettingId.kSafeBrowsing}"
+         pref-key="generated.safe_browsing"
 diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
-index 2ab1db0fdd..35a75c49ce 100644
+index 2cdc96275f..6315b047ae 100644
 --- a/chrome/browser/ui/browser_actions.cc
 +++ b/chrome/browser/ui/browser_actions.cc
-@@ -683,8 +683,16 @@ void BrowserActions::InitializeSidePanelActions() {
+@@ -687,8 +687,16 @@ void BrowserActions::InitializeSidePanelActions() {
                    if (!bwi) {
                      return;
                    }
@@ -7559,7 +7576,7 @@ index 2ab1db0fdd..35a75c49ce 100644
                  },
                  bwi))
              .SetActionId(kActionSidePanelShowLensOverlayResults)
-@@ -4339,13 +4347,16 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
+@@ -4365,13 +4373,16 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
                    url = net::AppendQueryParameter(url, "continue",
                                                    google_account.spec());
                    ::ShowSingletonTab(bwi, url);
@@ -8412,7 +8429,7 @@ index 4c93bd6ab3..d938338d4b 100644
        preferred_size, /*use_high_res_file=*/true,
        GetPlaceholderAvatarIconParamsDependingOnTheme(
 diff --git a/chrome/browser/ui/views/profiles/profile_menu_view.cc b/chrome/browser/ui/views/profiles/profile_menu_view.cc
-index 8579388853..9d292813f3 100644
+index a0fd59840f..9ca2faeeeb 100644
 --- a/chrome/browser/ui/views/profiles/profile_menu_view.cc
 +++ b/chrome/browser/ui/views/profiles/profile_menu_view.cc
 @@ -4,6 +4,10 @@
@@ -8471,7 +8488,7 @@ index 8579388853..9d292813f3 100644
  #include "ui/views/widget/widget.h"
  
  #if BUILDFLAG(ENABLE_DICE_SUPPORT)
-@@ -121,6 +142,933 @@
+@@ -122,6 +143,933 @@
  
  namespace {
  
@@ -9405,7 +9422,7 @@ index 8579388853..9d292813f3 100644
  std::u16string GetSyncErrorButtonText(
      Profile* profile,
      syncer::SyncService::UserActionableError error) {
-@@ -765,6 +1713,42 @@ ProfileMenuView::GetIdentitySectionParams(const ProfileAttributesEntry& entry) {
+@@ -766,6 +1714,42 @@ ProfileMenuView::GetIdentitySectionParams(const ProfileAttributesEntry& entry) {
    switch (signin::GetSignedInState(identity_manager)) {
      case signin::SignedInState::kSignedOut:
      case signin::SignedInState::kWebOnlySignedIn: {
@@ -9448,7 +9465,7 @@ index 8579388853..9d292813f3 100644
        if (!signin::CanOfferSignInForPromos(profile())) {
          break;
        }
-@@ -1218,13 +2202,117 @@ void ProfileMenuView::BuildFeatureButtons() {
+@@ -1219,13 +2203,117 @@ void ProfileMenuView::BuildFeatureButtons() {
        IdentityManagerFactory::GetForProfile(&profile());
    // May add the button asynchronously, order is not be guaranteed.
    MaybeBuildBatchUploadButton();
@@ -9598,7 +9615,7 @@ index 03e8c63fd4..d62e8e10ed 100644
      logger_->LogEvent(NTP_CUSTOMIZE_SHORTCUT_UPDATE,
                        base::TimeDelta() /* unused */);
 diff --git a/chrome/browser/ui/webui/favicon_source.cc b/chrome/browser/ui/webui/favicon_source.cc
-index 047e68971f..2fcd24e6ce 100644
+index 047e68971f..e9e9b79baf 100644
 --- a/chrome/browser/ui/webui/favicon_source.cc
 +++ b/chrome/browser/ui/webui/favicon_source.cc
 @@ -4,6 +4,8 @@
@@ -9621,7 +9638,7 @@ index 047e68971f..2fcd24e6ce 100644
  #include "third_party/skia/include/core/SkBitmap.h"
  #include "ui/base/resource/resource_bundle.h"
  #include "ui/base/resource/resource_scale_factor.h"
-@@ -47,6 +53,89 @@
+@@ -47,6 +53,97 @@
  #include "chrome/browser/ui/webui/util/webui_util_desktop.h"
  #endif  // !BUILDFLAG(IS_ANDROID)
  
@@ -9652,6 +9669,14 @@ index 047e68971f..2fcd24e6ce 100644
 +  request->url = icon;
 +  request->credentials_mode = network::mojom::CredentialsMode::kOmit;
 +  request->redirect_mode = network::mojom::RedirectMode::kError;
++  auto client_security_state = network::mojom::ClientSecurityState::New();
++  client_security_state->ip_address_space = network::mojom::IPAddressSpace::kPublic;
++  client_security_state->is_web_secure_context = true;
++  client_security_state->local_network_access_request_policy =
++      network::mojom::LocalNetworkAccessRequestPolicy::kBlock;
++  request->trusted_params.emplace();
++  request->trusted_params->client_security_state =
++      std::move(client_security_state);
 +  const auto tag = net::DefineNetworkTrafficAnnotation("foxium_new_shortcut_icon", R"(
 +    semantics {
 +      sender: "Foxium shortcuts"
@@ -9711,7 +9736,7 @@ index 047e68971f..2fcd24e6ce 100644
  namespace {
  
  // Name of histogram to track whether the default response was returned.
-@@ -177,6 +266,254 @@ void FaviconSource::StartDataRequest(
+@@ -177,6 +274,254 @@ void FaviconSource::StartDataRequest(
                         wc_getter),
          &cancelable_task_tracker_);
    } else {
@@ -9966,7 +9991,7 @@ index 047e68971f..2fcd24e6ce 100644
      // Intercept requests for prepopulated pages if TopSites exists.
      scoped_refptr<history::TopSites> top_sites =
          TopSitesFactory::GetForProfile(profile);
-@@ -302,6 +639,28 @@ void FaviconSource::OnFaviconDataAvailable(
+@@ -302,6 +647,28 @@ void FaviconSource::OnFaviconDataAvailable(
      // Forward the data along to the networking system.
      std::move(callback).Run(bitmap_result.bitmap_data.get());
    } else {
@@ -9996,7 +10021,7 @@ index 047e68971f..2fcd24e6ce 100644
    }
  }
 diff --git a/chrome/browser/ui/webui/new_tab_page/core/ntp_load_time_data.cc b/chrome/browser/ui/webui/new_tab_page/core/ntp_load_time_data.cc
-index 314ab7e2c8..7b8c330b7b 100644
+index 87cee72ddf..043c4b8fc5 100644
 --- a/chrome/browser/ui/webui/new_tab_page/core/ntp_load_time_data.cc
 +++ b/chrome/browser/ui/webui/new_tab_page/core/ntp_load_time_data.cc
 @@ -235,7 +235,7 @@ base::DictValue BuildLoadTimeData(Profile* profile,
@@ -10008,8 +10033,28 @@ index 314ab7e2c8..7b8c330b7b 100644
    dict.Set("maxMostVisitedTilesInExpandedState",
             ntp_features::GetMaxMostVisitedTilesInExpandedState());
    dict.Set("maxEnterpriseShortcuts", ntp_features::GetMaxEnterpriseShortcuts());
+diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
+index a1a4e7b21c..c39085deab 100644
+--- a/chrome/browser/ui/webui/settings/BUILD.gn
++++ b/chrome/browser/ui/webui/settings/BUILD.gn
+@@ -349,6 +349,7 @@ source_set("impl") {
+     "//components/policy/core/common",
+     "//components/prefs",
+     "//components/privacy_sandbox",
++    "//components/safe_browsing/core/browser/db:sb_local_database_manager",
+     "//components/safe_browsing/core/common:features",
+     "//components/safe_browsing/core/common:safe_browsing_prefs",
+     "//components/safe_browsing/core/common/hashprefix_realtime:hash_realtime_utils",
+@@ -371,6 +372,7 @@ source_set("impl") {
+     "//components/webapps/isolated_web_apps:scheme",
+     "//components/webauthn/core/browser:passkey_model",
+     "//extensions/browser",
++    "//google_apis",
+     "//services/device/public/cpp:device_features",
+     "//third_party/blink/public:buildflags",
+     "//ui/base",
 diff --git a/chrome/browser/ui/webui/settings/about_handler.cc b/chrome/browser/ui/webui/settings/about_handler.cc
-index 2f0eca6dc9..2ac61a769a 100644
+index 6d2880155b..682bc85010 100644
 --- a/chrome/browser/ui/webui/settings/about_handler.cc
 +++ b/chrome/browser/ui/webui/settings/about_handler.cc
 @@ -25,6 +25,9 @@
@@ -10082,7 +10127,7 @@ index 2f0eca6dc9..2ac61a769a 100644
    AllowJavascript();
  }
 diff --git a/chrome/browser/ui/webui/settings/about_handler.h b/chrome/browser/ui/webui/settings/about_handler.h
-index d9b2085047..3245697be4 100644
+index 72765382b8..09516c14eb 100644
 --- a/chrome/browser/ui/webui/settings/about_handler.h
 +++ b/chrome/browser/ui/webui/settings/about_handler.h
 @@ -61,6 +61,12 @@ class AboutHandler : public settings::SettingsPageUIHandler,
@@ -10098,6 +10143,48 @@ index d9b2085047..3245697be4 100644
  
    // Called once when the page has loaded. On ChromeOS, this gets the current
    // update status. On other platforms, it will request and perform an update
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+index 1443fc1f2e..f51add8a62 100644
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -100,6 +100,8 @@
+ #include "components/safe_browsing/core/common/features.h"
+ #include "components/safe_browsing/core/common/hashprefix_realtime/hash_realtime_utils.h"
+ #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
++#include "components/safe_browsing/core/browser/db/sb_local_database_manager.h"
++#include "google_apis/google_api_keys.h"
+ #include "components/saved_tab_groups/public/features.h"
+ #include "components/search/ntp_features.h"
+ #include "components/signin/core/browser/account_list_utils.h"
+@@ -2627,6 +2629,28 @@ bool ShouldLinkSecureDnsOsSettings() {
+ 
+ void AddPrivacyStrings(content::WebUIDataSource* html_source,
+                        Profile* profile) {
++  const bool russian =
++      g_browser_process->GetApplicationLocale().starts_with("ru");
++  const bool key_configured = google_apis::HasAPIKeyConfigured();
++  const auto* local_db =
++      safe_browsing::SBLocalDatabaseManager::current_local_database_manager();
++  const bool cert_active = safe_browsing::IsSafeBrowsingEnabled(
++                               *profile->GetPrefs()) &&
++                           local_db && local_db->IsFoxiumThreatListActive();
++  html_source->AddString("foxiumSafeBrowsingNetworkStatus",
++      russian ? (key_configured
++                     ? u"Google Safe Browsing: API-ключ настроен."
++                     : u"Google Safe Browsing: сетевой API-ключ не настроен.")
++              : (key_configured
++                     ? u"Google Safe Browsing: API key configured."
++                     : u"Google Safe Browsing: no network API key configured."));
++  html_source->AddString("foxiumThreatListStatus",
++      russian ? (cert_active
++                     ? u"Дополнительная локальная база CERT Polska активна."
++                     : u"Дополнительная база CERT Polska пока не активна. Обновите страницу для проверки.")
++              : (cert_active
++                     ? u"Supplemental CERT Polska local threat list is active."
++                     : u"The supplemental CERT Polska list is not active yet. Refresh to check again."));
+   static constexpr webui::LocalizedString kLocalizedStrings[] = {
+       {"newBadgeLabel", IDS_NEW_BADGE},
+       {"privacyPageTitle", IDS_SETTINGS_PRIVACY},
 diff --git a/chrome/chrome_paks.gni b/chrome/chrome_paks.gni
 index d3e5489de7..a0aa080652 100644
 --- a/chrome/chrome_paks.gni
@@ -10158,6 +10245,350 @@ index c650c0d343..b44e5119ef 100644
    registry->RegisterIntegerPref(
        kMemorySaverModeAggressiveness,
        static_cast<int>(MemorySaverModeAggressiveness::kMedium));
+diff --git a/components/safe_browsing/core/browser/db/sb_local_database_manager.cc b/components/safe_browsing/core/browser/db/sb_local_database_manager.cc
+index dcf3a97cc1..b76d95016c 100644
+--- a/components/safe_browsing/core/browser/db/sb_local_database_manager.cc
++++ b/components/safe_browsing/core/browser/db/sb_local_database_manager.cc
+@@ -5,6 +5,7 @@
+ #include "components/safe_browsing/core/browser/db/sb_local_database_manager.h"
+ 
+ #include <algorithm>
++#include <string_view>
+ #include <utility>
+ #include <vector>
+ 
+@@ -16,6 +17,7 @@
+ #include "base/feature_list.h"
+ #include "base/files/file.h"
+ #include "base/files/file_enumerator.h"
++#include "base/files/file_util.h"
+ #include "base/functional/bind.h"
+ #include "base/functional/callback.h"
+ #include "base/functional/callback_helpers.h"
+@@ -24,7 +26,10 @@
+ #include "base/metrics/histogram_functions.h"
+ #include "base/metrics/histogram_macros.h"
+ #include "base/not_fatal_until.h"
++#include "base/path_service.h"
+ #include "base/strings/strcat.h"
++#include "base/strings/string_split.h"
++#include "base/strings/string_util.h"
+ #include "base/strings/string_tokenizer.h"
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/task/thread_pool.h"
+@@ -40,12 +45,70 @@
+ #include "components/safe_browsing/core/common/safebrowsing_switches.h"
+ #include "crypto/hash.h"
+ #include "mojo/public/cpp/bindings/callback_helpers.h"
++#include "net/base/registry_controlled_domains/registry_controlled_domain.h"
++#include "net/http/http_response_headers.h"
++#include "net/traffic_annotation/network_traffic_annotation.h"
++#include "services/network/public/cpp/resource_request.h"
+ #include "services/network/public/cpp/shared_url_loader_factory.h"
++#include "services/network/public/cpp/simple_url_loader.h"
++#include "services/network/public/mojom/url_response_head.mojom.h"
+ 
+ namespace safe_browsing {
+ 
+ namespace {
+ 
++constexpr size_t kFoxiumThreatListMaxBytes =
++    network::SimpleURLLoader::kMaxBoundedStringDownloadSize;
++constexpr size_t kFoxiumThreatListMaxDomains = 500000;
++constexpr base::TimeDelta kFoxiumThreatListLifetime = base::Hours(12);
++constexpr char kFoxiumThreatListUrl[] =
++    "https://hole.cert.pl/domains/v2/domains.txt";
++
++std::unordered_set<FullHashStr> ParseFoxiumThreatDomains(std::string text) {
++  std::unordered_set<FullHashStr> hashes;
++  for (std::string_view domain : base::SplitStringPiece(
++           text, "\n", base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
++    if (domain.size() > 253 || domain.find('.') == std::string_view::npos ||
++        !std::ranges::all_of(domain, [](char c) {
++          return base::IsAsciiAlpha(c) || base::IsAsciiDigit(c) ||
++                 c == '-' || c == '.';
++        })) {
++      continue;
++    }
++    const GURL url(base::StrCat({"https://", domain, "/"}));
++    if (!url.is_valid() || url.host() != base::ToLowerASCII(domain) ||
++        url.HostIsIPAddress() ||
++        net::registry_controlled_domains::GetDomainAndRegistry(
++            url, net::registry_controlled_domains::INCLUDE_PRIVATE_REGISTRIES)
++            .empty()) {
++      continue;
++    }
++    hashes.insert(SBProtocolManagerUtil::GetFullHash(url));
++    if (hashes.size() > kFoxiumThreatListMaxDomains)
++      return {};
++  }
++  // A truncated or empty feed must never replace a last known good list.
++  return hashes.size() >= 100 ? std::move(hashes)
++                              : std::unordered_set<FullHashStr>();
++}
++
++std::unordered_set<FullHashStr> LoadFoxiumThreatListSeed() {
++  base::FilePath directory;
++  base::File::Info info;
++  std::string contents;
++  if (!base::PathService::Get(base::DIR_EXE, &directory))
++    return {};
++  const auto file = directory.AppendASCII("foxium-phishing-domains.txt");
++  if (!base::GetFileInfo(file, &info) ||
++      info.last_modified > base::Time::Now() + base::Minutes(5) ||
++      base::Time::Now() - info.last_modified > kFoxiumThreatListLifetime ||
++      !base::ReadFileToStringWithMaxSize(file, &contents,
++                                        kFoxiumThreatListMaxBytes)) {
++    return {};
++  }
++  return ParseFoxiumThreatDomains(std::move(contents));
++}
++
+ // The expiration time of the full hash stored in the artificial database.
+ const int64_t kFullHashExpiryTimeInMinutes = 60;
+ 
+@@ -712,6 +775,9 @@ void SBLocalDatabaseManager::StartOnUIThread(
+   is_shutdown_ = false;
+ 
+   current_local_database_manager_ = this;
++#if BUILDFLAG(IS_WIN) && !BUILDFLAG(GOOGLE_CHROME_BRANDING)
++  StartFoxiumThreatList(url_loader_factory);
++#endif
+ }
+ 
+ void SBLocalDatabaseManager::StopOnUIThread(bool shutdown) {
+@@ -722,6 +788,13 @@ void SBLocalDatabaseManager::StopOnUIThread(bool shutdown) {
+   is_shutdown_ = shutdown;
+ 
+   current_local_database_manager_ = nullptr;
++  foxium_threat_list_timer_.Stop();
++  foxium_threat_list_loader_.reset();
++  foxium_threat_list_factory_.reset();
++  foxium_domain_hashes_.clear();
++  foxium_threat_list_from_network_ = false;
++  foxium_threat_list_etag_.clear();
++  foxium_threat_list_expiry_ = base::TimeTicks();
+ 
+   // On shutdown, it's acceptable to fail to respond.
+   if (shutdown) {
+@@ -824,10 +897,42 @@ void SBLocalDatabaseManager::DatabaseUpdated() {
+ 
+ void SBLocalDatabaseManager::GetArtificialPrefixMatches(
+     const std::unique_ptr<PendingCheck>& check) {
+-  if (artificially_marked_store_and_hash_prefixes_.empty()) {
++  const bool foxium_list_valid =
++      base::TimeTicks::Now() < foxium_threat_list_expiry_;
++  if (artificially_marked_store_and_hash_prefixes_.empty() &&
++      (!foxium_list_valid || foxium_domain_hashes_.empty())) {
+     return;
+   }
++  if (foxium_list_valid && check->stores_to_check.contains(GetUrlSocEngId())) {
++    for (const GURL& url : check->urls) {
++      if (!url.SchemeIsHTTPOrHTTPS() || url.HostIsIPAddress())
++        continue;
++      std::string_view suffix = url.host();
++      while (!suffix.empty()) {
++        const auto candidate = SBProtocolManagerUtil::GetFullHash(
++            GURL(base::StrCat({"https://", suffix, "/"})));
++        if (foxium_domain_hashes_.contains(candidate)) {
++          const auto full_hash = SBProtocolManagerUtil::GetFullHash(url);
++          if (std::ranges::find(check->full_hashes, full_hash) !=
++              check->full_hashes.end()) {
++            check->artificial_full_hash_to_store_and_hash_prefixes[full_hash] = {
++                StoreAndHashPrefix(GetUrlSocEngId(), full_hash)};
++          }
++          break;
++        }
++        const size_t dot = suffix.find('.');
++        if (dot == std::string_view::npos)
++          break;
++        suffix.remove_prefix(dot + 1);
++      }
++    }
++  }
+   for (const auto& full_hash : check->full_hashes) {
++    if (foxium_list_valid && foxium_domain_hashes_.contains(full_hash) &&
++        check->stores_to_check.contains(GetUrlSocEngId())) {
++      check->artificial_full_hash_to_store_and_hash_prefixes[full_hash] = {
++          StoreAndHashPrefix(GetUrlSocEngId(), full_hash)};
++    }
+     for (const StoreAndHashPrefix& artificial_store_and_hash_prefix :
+          artificially_marked_store_and_hash_prefixes_) {
+       FullHashStr artificial_full_hash =
+@@ -1085,6 +1190,107 @@ void SBLocalDatabaseManager::PopulateArtificialDatabase() {
+   }
+ }
+ 
++void SBLocalDatabaseManager::StartFoxiumThreatList(
++    scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory) {
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
++      base::BindOnce(&LoadFoxiumThreatListSeed),
++      base::BindOnce(&SBLocalDatabaseManager::OnFoxiumThreatListParsed,
++                     weak_factory_.GetWeakPtr(), false, std::string()));
++  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
++          "disable-background-networking")) {
++    return;
++  }
++  foxium_threat_list_factory_ = std::move(url_loader_factory);
++  RefreshFoxiumThreatList();
++  foxium_threat_list_timer_.Start(
++      FROM_HERE, base::Minutes(5),
++      base::BindRepeating(&SBLocalDatabaseManager::RefreshFoxiumThreatList,
++                          weak_factory_.GetWeakPtr()));
++}
++
++void SBLocalDatabaseManager::RefreshFoxiumThreatList() {
++  if (!enabled_ || !foxium_threat_list_factory_ || foxium_threat_list_loader_)
++    return;
++  auto request = std::make_unique<network::ResourceRequest>();
++  request->url = GURL(kFoxiumThreatListUrl);
++  request->credentials_mode = network::mojom::CredentialsMode::kOmit;
++  request->redirect_mode = network::mojom::RedirectMode::kError;
++  auto client_security_state = network::mojom::ClientSecurityState::New();
++  client_security_state->ip_address_space = network::mojom::IPAddressSpace::kPublic;
++  client_security_state->is_web_secure_context = true;
++  client_security_state->local_network_access_request_policy =
++      network::mojom::LocalNetworkAccessRequestPolicy::kBlock;
++  request->trusted_params.emplace();
++  request->trusted_params->client_security_state =
++      std::move(client_security_state);
++  if (!foxium_threat_list_etag_.empty())
++    request->headers.SetHeader("If-None-Match", foxium_threat_list_etag_);
++  const auto tag = net::DefineNetworkTrafficAnnotation(
++      "foxium_cert_phishing_list", R"(
++        semantics {
++          sender: "Foxium supplemental phishing protection"
++          description: "Downloads the public CERT Polska malicious domain list."
++          trigger: "Safe Browsing starts and every five minutes while enabled."
++          data: "No visited URL, credentials or profile data."
++          destination: OTHER
++          destination_other: "CERT Polska public warning-list service."
++        }
++        policy {
++          cookies_allowed: NO
++          setting: "Controlled by the browser's Safe Browsing setting."
++          policy_exception_justification: "Public threat list, no user data."
++        })");
++  foxium_threat_list_loader_ =
++      network::SimpleURLLoader::Create(std::move(request), tag);
++  foxium_threat_list_loader_->SetTimeoutDuration(base::Seconds(30));
++  foxium_threat_list_loader_->DownloadToString(
++      foxium_threat_list_factory_.get(),
++      base::BindOnce(&SBLocalDatabaseManager::OnFoxiumThreatListDownloaded,
++                     weak_factory_.GetWeakPtr()),
++      kFoxiumThreatListMaxBytes);
++}
++
++void SBLocalDatabaseManager::OnFoxiumThreatListDownloaded(
++    std::optional<std::string> response) {
++  std::string etag;
++  int status = 0;
++  if (const auto* info = foxium_threat_list_loader_->ResponseInfo();
++      info && info->headers) {
++    status = info->headers->response_code();
++    etag = info->headers->GetNormalizedHeader("etag").value_or("");
++    if (etag.size() > 256)
++      etag.clear();
++  }
++  foxium_threat_list_loader_.reset();
++  if (status == 304 && !foxium_domain_hashes_.empty()) {
++    foxium_threat_list_expiry_ =
++        base::TimeTicks::Now() + kFoxiumThreatListLifetime;
++    return;
++  }
++  if (status != 200 || !response)
++    return;
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::TaskPriority::BEST_EFFORT},
++      base::BindOnce(&ParseFoxiumThreatDomains, std::move(*response)),
++      base::BindOnce(&SBLocalDatabaseManager::OnFoxiumThreatListParsed,
++                     weak_factory_.GetWeakPtr(), true, std::move(etag)));
++}
++
++void SBLocalDatabaseManager::OnFoxiumThreatListParsed(
++    bool network_update,
++    std::string etag,
++    std::unordered_set<FullHashStr> hashes) {
++  if (!enabled_ || hashes.empty() ||
++      (!network_update && foxium_threat_list_from_network_)) {
++    return;
++  }
++  foxium_domain_hashes_ = std::move(hashes);
++  foxium_threat_list_from_network_ = network_update;
++  foxium_threat_list_etag_ = std::move(etag);
++  foxium_threat_list_expiry_ = base::TimeTicks::Now() + kFoxiumThreatListLifetime;
++}
++
+ void SBLocalDatabaseManager::ScheduleFullHashCheck(
+     std::unique_ptr<PendingCheck> check) {
+   CHECK(ui_task_runner()->RunsTasksInCurrentSequence(),
+diff --git a/components/safe_browsing/core/browser/db/sb_local_database_manager.h b/components/safe_browsing/core/browser/db/sb_local_database_manager.h
+index 0b368e0482..7772c13499 100644
+--- a/components/safe_browsing/core/browser/db/sb_local_database_manager.h
++++ b/components/safe_browsing/core/browser/db/sb_local_database_manager.h
+@@ -21,6 +21,7 @@
+ #include "base/memory/weak_ptr.h"
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/time/time.h"
++#include "base/timer/timer.h"
+ #include "base/types/pass_key.h"
+ #include "components/safe_browsing/core/browser/db/database_manager.h"
+ #include "components/safe_browsing/core/browser/db/sb_database.h"
+@@ -31,6 +32,10 @@
+ #include "components/safe_browsing/core/common/proto/webui.pb.h"
+ #include "url/gurl.h"
+ 
++namespace network {
++class SimpleURLLoader;
++}
++
+ namespace safe_browsing {
+ 
+ namespace V5 {
+@@ -73,6 +78,11 @@ class SBLocalDatabaseManager : public SafeBrowsingDatabaseManager {
+     return current_local_database_manager_;
+   }
+ 
++  bool IsFoxiumThreatListActive() const {
++    return enabled_ && !foxium_domain_hashes_.empty() &&
++           base::TimeTicks::Now() < foxium_threat_list_expiry_;
++  }
++
+   using ClientCallbackType = safe_browsing::ClientCallbackType;
+ 
+   //
+@@ -330,6 +340,15 @@ class SBLocalDatabaseManager : public SafeBrowsingDatabaseManager {
+   // "mark_as_malware", "mark_as_uws".
+   void PopulateArtificialDatabase();
+ 
++  // Foxium's supplemental domain reputation list, checked locally.
++  void StartFoxiumThreatList(
++      scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory);
++  void RefreshFoxiumThreatList();
++  void OnFoxiumThreatListDownloaded(std::optional<std::string> response);
++  void OnFoxiumThreatListParsed(bool network_update,
++                               std::string etag,
++                               std::unordered_set<FullHashStr> hashes);
++
+   // Schedules a full-hash check for a given set of prefixes.
+   void ScheduleFullHashCheck(std::unique_ptr<PendingCheck> check);
+ 
+@@ -458,6 +477,14 @@ class SBLocalDatabaseManager : public SafeBrowsingDatabaseManager {
+   // Stores full hashes of URLs that have been artificially marked as unsafe.
+   StoreAndHashPrefixes artificially_marked_store_and_hash_prefixes_;
+ 
++  std::unordered_set<FullHashStr> foxium_domain_hashes_;
++  scoped_refptr<network::SharedURLLoaderFactory> foxium_threat_list_factory_;
++  std::unique_ptr<network::SimpleURLLoader> foxium_threat_list_loader_;
++  base::RepeatingTimer foxium_threat_list_timer_;
++  bool foxium_threat_list_from_network_ = false;
++  std::string foxium_threat_list_etag_;
++  base::TimeTicks foxium_threat_list_expiry_;
++
+   // The base directory under which to create the files that contain hashes.
+   const base::FilePath base_path_;
+ 
 diff --git a/components/translate/core/browser/translate_manager.cc b/components/translate/core/browser/translate_manager.cc
 index 519a5ddb27..739b88d7ca 100644
 --- a/components/translate/core/browser/translate_manager.cc
@@ -10355,11 +10786,30 @@ index 5fa60696da..86630aa6a2 100644
  
  // Enables killing the spare renderer only under critical memory pressure,
  // without changing the moderate threshold that blocks creating a new spare.
+diff --git a/net/dns/public/doh_provider_entry.cc b/net/dns/public/doh_provider_entry.cc
+index efe7a80a8f..60222875c2 100644
+--- a/net/dns/public/doh_provider_entry.cc
++++ b/net/dns/public/doh_provider_entry.cc
+@@ -341,12 +341,12 @@ const DohProviderEntry::List& DohProviderEntry::GetList() {
+        {
+            "Quad9Secure",
+            MAKE_STATIC_STORAGE_BASE_FEATURE(kDohProviderQuad9Secure,
+-                                            base::FEATURE_DISABLED_BY_DEFAULT),
++                                            base::FEATURE_ENABLED_BY_DEFAULT),
+            {"9.9.9.9", "149.112.112.112", "2620:fe::fe", "2620:fe::9"},
+            /*dns_over_tls_hostnames=*/{"dns.quad9.net", "dns9.quad9.net"},
+            "https://dns.quad9.net/dns-query",
+            /*ui_name=*/"Quad9 (9.9.9.9)",
+-           /*privacy_policy=*/"https://www.quad9.net/home/privacy/",
++           /*privacy_policy=*/"https://quad9.net/privacy/policy/",
+            /*display_globally=*/true,
+            /*display_countries=*/{},
+        },
 diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
-index a33d7ab238..909d515c93 100644
+index f8bf44ab31..d6df9de08b 100644
 --- a/tools/gritsettings/resource_ids.spec
 +++ b/tools/gritsettings/resource_ids.spec
-@@ -1832,6 +1832,12 @@
+@@ -1828,6 +1828,12 @@
    # END "everything else" section.
    # Everything but chrome/, components/, content/, and ios/
  

@@ -27,7 +27,7 @@ for(const lang of ['ru','en-US']){
     b=await launch({binary,lang,offline:true,...(profile ? {...profile,classicDiscard:true} : {})});
     session.version=b.version.product;
     session.readyMs=b.readyMs;
-    assert.equal(b.version.product.split('/')[1],'161.0.8217.0');
+    assert.equal(b.version.product.split('/')[1],'161.0.8219.4');
     const page=b.tab;
     const version=await page.navigate('chrome://version/');
     assert.equal(version.url,'chrome://version/');

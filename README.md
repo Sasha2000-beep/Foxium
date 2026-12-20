@@ -3,12 +3,16 @@ Foxium — браузер на Chromium для Windows. Официальные �
 
 ## Исходный код и сборка
 
-Репозиторий содержит исходный код изменений Foxium, встроенного расширения «Старт», обновлятора и тестов. Исходный Chromium получается из [официального репозитория](https://chromium.googlesource.com/chromium/src.git) на ревизии `18e1ca44e38f74a1ed499754b45d24491a350db1` (161.0.8217.0).
+Репозиторий содержит исходный код изменений Foxium, встроенного расширения «Старт», обновлятора и тестов. Исходный Chromium получается из [официального репозитория](https://chromium.googlesource.com/chromium/src.git) на ревизии `3dacba2955826493d51e29f0f3ef29a9812225af` (Beta 161.0.8219.4).
 
 1. Подготовьте Windows x64, Visual Studio Build Tools, Windows SDK и `depot_tools` согласно [инструкции Chromium](https://chromium.googlesource.com/chromium/src/+/main/docs/windows_build_instructions.md). Получите Chromium и его зависимости на указанной ревизии через `gclient sync`.
 2. Запустите `pwsh ./build/Apply-Foxium.ps1 -ChromiumSource <путь-к-src>` на чистой копии Chromium.
-3. Скопируйте `build/release.gn` в `src/out/Foxium/args.gn`, выполните `gn gen out/Foxium`, затем `autoninja -C out/Foxium chrome` из каталога Chromium. Переименуйте `chrome.exe` в `Foxium.exe` и обработайте локализацию через `node build/foxium-ui.mjs <путь-к-сборке> --apply` из репозитория Foxium.
-4. Соберите обновлятор и запустите его тесты командой `pwsh ./build/Build-Updater.ps1 -OutputDirectory <папка-для-тестов>`.
+3. Выполните `gclient runhooks` и загрузите официальные профили PGO для Chromium и V8 (`checkout_pgo_profiles: True` в `custom_vars` файла `.gclient`). Если опциональная генерация метаданных ResultDB вызывает ошибку `dirmd`, её можно отключить настройкой `generate_location_tags: False` в локальном `.gclient`.
+4. Скопируйте `build/release.gn` в `src/out/Foxium/args.gn`, выполните `gn gen out/Foxium`, затем `autoninja -C out/Foxium chrome` из каталога Chromium. Переименуйте `chrome.exe` в `Foxium.exe` и обработайте локализацию через `node build/foxium-ui.mjs <путь-к-сборке> --apply` из репозитория Foxium.
+5. Соберите обновлятор и запустите его тесты командой `pwsh ./build/Build-Updater.ps1 -OutputDirectory <папка-для-тестов>`.
+6. Поместите `FoxiumUpdater.exe`, `build/Launch-Foxium.cmd` и свежий `security-data/foxium-phishing-domains.txt` рядом с `Foxium.exe`. Для официального выпуска создайте `foxium-version.txt` с номером выпуска и используйте `updater/Pack-Release.ps1`.
+
+После первой распаковки архива откройте `Launch-Foxium.cmd`. Он подготавливает разрешения чтения и запуска AppContainer для папки Foxium, затем запускает браузер.
 
 ## Приватность и обновления
 
@@ -16,5 +20,8 @@ Foxium — браузер на Chromium для Windows. Официальные �
 - Резервный переводчик требует согласия на отправку видимого текста страницы в Google Translate; автоматический перевод через него отключён.
 - Карточки аккаунтов Foxium хранятся зашифрованными с помощью Windows DPAPI. При переносе профиля на другой Windows-аккаунт может потребоваться повторное добавление карточек.
 - Обновлятор проверяет RSA-подпись релиза, хеш, версию и пути пакета. Для официального подписания манифеста нужен закрытый ключ владельца, хранящийся отдельно от этого репозитория.
+- В разделе «Безопасность» отображается доступность сетевого Google Safe Browsing и дополнительной локальной базы CERT Polska. Сетевой режим Google требует собственного API-ключа, который можно задать при локальном запуске через переменную окружения `GOOGLE_API_KEY`. Ключ не входит в исходники и публичную сборку.
+- Локальная проверка CERT Polska получает публичный список доменов через HTTPS, проверяет посещения без передачи адресов поставщику и автоматически заменяет устаревшие данные. Подробнее в [security-data/README.md](security-data/README.md). Для дополнительной фильтрации доменов доступен выбор Quad9 Secure DNS в настройках безопасности.
+- Обновлятор поддерживает длинные пути Windows, включая распаковку и замену файлов с путями более 260 символов. Существующую v0.2.2 следует обновлять из короткого пути из-за ограничения её старого обновлятора.
 
 Инструкции по безопасности приведены в [SECURITY.md](SECURITY.md), а правила выпуска — в [updater/RELEASES.md](updater/RELEASES.md).
