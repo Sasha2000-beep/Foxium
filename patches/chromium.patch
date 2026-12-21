@@ -1,3 +1,91 @@
+diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
+index f0ad3d8351..ab9677b8de 100644
+--- a/chrome/app/chrome_main_delegate.cc
++++ b/chrome/app/chrome_main_delegate.cc
+@@ -35,6 +35,7 @@
+ #include "base/profiler/thread_group_profiler.h"
+ #include "base/rand_util.h"
+ #include "base/strings/string_number_conversions.h"
++#include "base/strings/string_split.h"
+ #include "base/strings/string_util.h"
+ #include "base/strings/sys_string_conversions.h"
+ #include "base/strings/utf_string_conversions.h"
+@@ -292,6 +293,63 @@ ChromeMainDelegate::GetNonWildcardDomainNonPortSchemes() {
+ 
+ namespace {
+ 
++#if BUILDFLAG(IS_WIN) && !defined(BUILDING_CHROME_RENDERER)
++// Keep the tested release settings in the browser entry point so shortcuts and
++// updater relaunches use the same performance defaults. Explicit switches win.
++void ApplyFoxiumPerformanceDefaults(base::CommandLine& command_line) {
++  if (!command_line.HasSwitch("disable-field-trial-config") &&
++      !command_line.HasSwitch("enable-field-trial-config")) {
++    command_line.AppendSwitch("disable-field-trial-config");
++  }
++  if (command_line.HasSwitch("disable-foxium-performance-defaults")) {
++    return;
++  }
++  std::string enabled = command_line.GetSwitchValueASCII("enable-features");
++  std::string disabled = command_line.GetSwitchValueASCII("disable-features");
++  auto contains = [](const std::string& list, std::string_view name) {
++    for (auto entry : base::SplitStringPiece(list, ",", base::TRIM_WHITESPACE,
++                                              base::SPLIT_WANT_NONEMPTY)) {
++      if (entry.substr(0, entry.find_first_of("<:")) == name) {
++        return true;
++      }
++    }
++    return false;
++  };
++  auto add = [&](std::string& list, std::string_view feature) {
++    auto name = feature.substr(0, feature.find_first_of("<:"));
++    if (!contains(enabled, name) && !contains(disabled, name)) {
++      if (!list.empty()) {
++        list += ',';
++      }
++      list += feature;
++    }
++  };
++  for (auto feature : {
++           "ProcessPerSiteForDSE", "PartitionAllocLargeThreadCacheSize",
++           "Prewarm", "LessAggressiveParkableString", "PreemptiveSodaDownload",
++           "WebContentsDiscard"}) {
++    add(disabled, feature);
++  }
++  for (auto feature : {
++           "ProcessPerSiteUpToMainFrameThreshold:ProcessPerSiteMainFrameThreshold/6/ProcessPerSiteMainFrameTotalMemoryLimit/402653184",
++           "MemoryPurgeInBackground:memory_purge_background_min_delay/12s/memory_purge_background_max_delay/18s",
++           "ReleaseResourceDecodedDataOnMemoryPressure",
++           "MemoryCacheStrongReference:memory_cache_strong_ref_total_size_threshold/16777216/memory_cache_strong_ref_resource_size_threshold/3145728",
++           "CompressParkableStrings:max_disk_capacity_mb/8",
++           "UseZstdForParkableStrings:compression_level/-1"}) {
++    add(enabled, feature);
++  }
++  command_line.AppendSwitchASCII("enable-features", enabled);
++  command_line.AppendSwitchASCII("disable-features", disabled);
++  if (!command_line.HasSwitch("js-flags")) {
++    command_line.AppendSwitchASCII(
++        "js-flags",
++        "--gc-memory-reducer-start-delay-ms=6000 --memory-reducer-delay-ms=3000 "
++        "--memory-pool-timeout=3 --cppgc-decommit-free-memory");
++  }
++}
++#endif
++
+ #if BUILDFLAG(IS_WIN)
+ #if !defined(BUILDING_CHROME_RENDERER)
+ // Early versions of Chrome incorrectly registered a chromehtml: URL handler,
+@@ -1290,6 +1348,11 @@ std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
+ #if !defined(BUILDING_CHROME_RENDERER)
+   const base::CommandLine& command_line =
+       *base::CommandLine::ForCurrentProcess();
++#if BUILDFLAG(IS_WIN)
++  if (!command_line.HasSwitch(switches::kProcessType)) {
++    ApplyFoxiumPerformanceDefaults(*base::CommandLine::ForCurrentProcess());
++  }
++#endif
+ #endif  // !defined(BUILDING_CHROME_RENDERER)
+ 
+   // Only allow disabling web security via the command-line flag if the user has
 diff --git a/chrome/app/chromium_strings.grd b/chrome/app/chromium_strings.grd
 index 6154a831d0..d67ab5f3ac 100644
 --- a/chrome/app/chromium_strings.grd
@@ -7051,7 +7139,7 @@ index 5c04371b4f..cdf43de0d5 100644
      "policies/transient_keep_alive_policy.cc",
      "user_tuning/profile_discard_opt_out_list_helper.cc",
 diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
-index c3f65075d7..081bc3f623 100644
+index c3f65075d7..127c29efb8 100644
 --- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
 +++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy.cc
 @@ -13,6 +13,11 @@
@@ -7096,13 +7184,13 @@ index c3f65075d7..081bc3f623 100644
 +      return base::Minutes(15);
      case MemorySaverModeAggressiveness::kAggressive:
 -      return base::Hours(2);
-+      // Stay above the ten-minute protection window for newly hidden tabs.
-+      return base::Minutes(11);
++      // The proactive timer protects recently used tabs for 90 seconds.
++      return base::Seconds(90);
    }
    NOTREACHED();
  }
 diff --git a/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc b/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
-index f97270108c..5fe4d77586 100644
+index f97270108c..99e005b50a 100644
 --- a/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
 +++ b/chrome/browser/performance_manager/policies/memory_saver_mode_policy_unittest.cc
 @@ -23,8 +23,8 @@ namespace performance_manager::policies {
@@ -7111,7 +7199,7 @@ index f97270108c..5fe4d77586 100644
  // `MemorySaverModePolicy::GetTimeBeforeDiscardForCurrentMode`.
 -constexpr base::TimeDelta AGGRESSIVE_TIMEOUT = base::Hours(2);
 -constexpr base::TimeDelta MEDIUM_TIMEOUT = base::Hours(4);
-+constexpr base::TimeDelta AGGRESSIVE_TIMEOUT = base::Minutes(11);
++constexpr base::TimeDelta AGGRESSIVE_TIMEOUT = base::Seconds(90);
 +constexpr base::TimeDelta MEDIUM_TIMEOUT = base::Minutes(15);
  constexpr base::TimeDelta CONSERVATIVE_TIMEOUT = base::Hours(6);
  }  // namespace
@@ -9584,6 +9672,85 @@ index a0fd59840f..9ca2faeeeb 100644
    MaybeBuildGoogleServicesSettingsButton();
    MaybeBuildCloseBrowsersButton();
    MaybeBuildSignoutButton();
+diff --git a/chrome/browser/ui/views/translate/translate_bubble_view.cc b/chrome/browser/ui/views/translate/translate_bubble_view.cc
+index 32ed888655..428245972c 100644
+--- a/chrome/browser/ui/views/translate/translate_bubble_view.cc
++++ b/chrome/browser/ui/views/translate/translate_bubble_view.cc
+@@ -454,6 +454,17 @@ void TranslateBubbleView::ShowOptionsMenu(views::Button* source) {
+         options_menu_model_->GetItemCount() - 1, kOpenLanguageSettings);
+   }
+ 
++  if (!is_in_incognito_window_ && web_contents()) {
++    const bool russian =
++        translate::TranslateDownloadManager::GetInstance()->application_locale().starts_with("ru");
++    options_menu_model_->AddSeparator(ui::NORMAL_SEPARATOR);
++    options_menu_model_->AddCheckItem(static_cast<int>(OptionsMenuItem::kProviderGoogle),
++        russian ? u"Google Переводчик" : u"Google Translate");
++    options_menu_model_->AddCheckItem(static_cast<int>(OptionsMenuItem::kProviderYandex),
++        russian ? u"Яндекс Переводчик" : u"Yandex Translate");
++    options_menu_model_->AddCheckItem(static_cast<int>(OptionsMenuItem::kProviderDeepL), u"DeepL");
++    options_menu_model_->AddCheckItem(static_cast<int>(OptionsMenuItem::kProviderMicrosoft), u"Microsoft Translator");
++  }
+   options_menu_runner_ = std::make_unique<views::MenuRunner>(
+       options_menu_model_.get(), views::MenuRunner::COMBOBOX);
+   gfx::Rect screen_bounds = source->GetAnchorBoundsInScreen();
+@@ -463,6 +474,13 @@ void TranslateBubbleView::ShowOptionsMenu(views::Button* source) {
+ }
+ 
+ bool TranslateBubbleView::IsCommandIdChecked(int command_id) const {
++  const int first = static_cast<int>(OptionsMenuItem::kProviderGoogle);
++  const int last = static_cast<int>(OptionsMenuItem::kProviderMicrosoft);
++  if (command_id >= first && command_id <= last && web_contents()) {
++    const auto* profile = Profile::FromBrowserContext(web_contents()->GetBrowserContext());
++    return command_id - first == static_cast<int>(
++        translate::GetFoxiumTranslationProvider(profile->GetPrefs()));
++  }
+   switch (command_id) {
+     case static_cast<int>(OptionsMenuItem::kNeverTranslateLanguage):
+       return should_never_translate_language_;
+@@ -480,6 +498,25 @@ bool TranslateBubbleView::IsCommandIdEnabled(int command_id) const {
+ }
+ 
+ void TranslateBubbleView::ExecuteCommand(int command_id, int event_flags) {
++  const int first = static_cast<int>(OptionsMenuItem::kProviderGoogle);
++  const int last = static_cast<int>(OptionsMenuItem::kProviderMicrosoft);
++  if (command_id >= first && command_id <= last) {
++    if (!web_contents() || is_in_incognito_window_ || IsCommandIdChecked(command_id))
++      return;
++    auto* profile = Profile::FromBrowserContext(web_contents()->GetBrowserContext());
++    profile->GetPrefs()->SetInteger(translate::kFoxiumTranslationProviderPref,
++                                    command_id - first);
++    if (GetViewState() == TranslateBubbleModel::VIEW_STATE_TRANSLATING) {
++      if (auto* client = ChromeTranslateClient::FromWebContents(web_contents()))
++        client->GetTranslateManager()->CancelPendingTranslation();
++    }
++    if (GetViewState() == TranslateBubbleModel::VIEW_STATE_AFTER_TRANSLATE ||
++        GetViewState() == TranslateBubbleModel::VIEW_STATE_TRANSLATING) {
++      ShowOriginal();
++    }
++    Translate();
++    return;
++  }
+   switch (command_id) {
+     case static_cast<int>(OptionsMenuItem::kAlwaysTranslateLanguage):
+       should_always_translate_ = !should_always_translate_;
+diff --git a/chrome/browser/ui/views/translate/translate_bubble_view.h b/chrome/browser/ui/views/translate/translate_bubble_view.h
+index 14ca2a0988..47d8c97fa7 100644
+--- a/chrome/browser/ui/views/translate/translate_bubble_view.h
++++ b/chrome/browser/ui/views/translate/translate_bubble_view.h
+@@ -60,7 +60,11 @@ class TranslateBubbleView : public LocationBarBubbleDelegateView,
+     kNeverTranslateSite,
+     kChangeTargetLanguage,
+     kChangeSourceLanguage,
+-    kOpenLanguageSettings
++    kOpenLanguageSettings,
++    kProviderGoogle,
++    kProviderYandex,
++    kProviderDeepL,
++    kProviderMicrosoft
+   };
+ 
+   // Element IDs for ui::ElementTracker.
 diff --git a/chrome/browser/ui/webui/cr_components/most_visited/most_visited_handler.cc b/chrome/browser/ui/webui/cr_components/most_visited/most_visited_handler.cc
 index 03e8c63fd4..d62e8e10ed 100644
 --- a/chrome/browser/ui/webui/cr_components/most_visited/most_visited_handler.cc
@@ -10230,21 +10397,25 @@ index 8ddd785fb8..4d59c46374 100644
  #if BUILDFLAG(IS_CHROMEOS)
  BASE_FEATURE(kUnthrottledTabProcessReporting, base::FEATURE_ENABLED_BY_DEFAULT);
 diff --git a/components/performance_manager/user_tuning/prefs.cc b/components/performance_manager/user_tuning/prefs.cc
-index c650c0d343..b44e5119ef 100644
+index c650c0d343..f1093d1909 100644
 --- a/components/performance_manager/user_tuning/prefs.cc
 +++ b/components/performance_manager/user_tuning/prefs.cc
-@@ -42,8 +42,10 @@ void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
+@@ -42,11 +42,13 @@ void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
    registry->RegisterIntegerPref(
        kMemorySaverModeTimeBeforeDiscardInMinutes,
        kDefaultMemorySaverModeTimeBeforeDiscardInMinutes);
-+  // Quartz starts with balanced Memory Saver. Explicit user choices and
++  // Foxium starts with maximum Memory Saver. Explicit user choices and
 +  // managed preferences still take precedence over this registered default.
    registry->RegisterIntegerPref(
 -      kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kDisabled));
 +      kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kEnabled));
    registry->RegisterIntegerPref(
        kMemorySaverModeAggressiveness,
-       static_cast<int>(MemorySaverModeAggressiveness::kMedium));
+-      static_cast<int>(MemorySaverModeAggressiveness::kMedium));
++      static_cast<int>(MemorySaverModeAggressiveness::kAggressive));
+   registry->RegisterIntegerPref(
+       kBatterySaverModeState,
+       static_cast<int>(BatterySaverModeState::kEnabledBelowThreshold));
 diff --git a/components/safe_browsing/core/browser/db/sb_local_database_manager.cc b/components/safe_browsing/core/browser/db/sb_local_database_manager.cc
 index dcf3a97cc1..b76d95016c 100644
 --- a/components/safe_browsing/core/browser/db/sb_local_database_manager.cc
@@ -10589,8 +10760,558 @@ index 0b368e0482..7772c13499 100644
    // The base directory under which to create the files that contain hashes.
    const base::FilePath base_path_;
  
+diff --git a/components/translate/content/browser/BUILD.gn b/components/translate/content/browser/BUILD.gn
+index adfaceee8a..676c3c1f53 100644
+--- a/components/translate/content/browser/BUILD.gn
++++ b/components/translate/content/browser/BUILD.gn
+@@ -47,6 +47,10 @@ static_library("browser") {
+     "//url",
+   ]
+ 
++  if (is_win) {
++    libs = [ "advapi32.lib" ]
++  }
++
+   if (enable_pdf_translation) {
+     sources += [
+       "pdf_translation_coordinator.cc",
+diff --git a/components/translate/content/browser/content_translate_driver.cc b/components/translate/content/browser/content_translate_driver.cc
+index a5c5b37726..cb64f8f6fb 100644
+--- a/components/translate/content/browser/content_translate_driver.cc
++++ b/components/translate/content/browser/content_translate_driver.cc
+@@ -9,12 +9,16 @@
+ #include "components/translate/content/browser/pdf_translation_coordinator.h"
+ #endif
+ 
++#include <algorithm>
+ #include <memory>
+ #include <string>
+ #include <utility>
+ 
+ #include "base/barrier_callback.h"
+ #include "base/check.h"
++#include "base/json/json_reader.h"
++#include "base/json/json_writer.h"
++#include "base/strings/string_util.h"
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
+ #include "base/i18n/tag_converters.h"
+@@ -46,6 +50,7 @@
+ #include "content/public/browser/navigation_handle.h"
+ #include "content/public/browser/page_navigator.h"
+ #include "content/public/browser/render_frame_host.h"
++#include "content/public/browser/storage_partition.h"
+ #include "content/public/browser/render_view_host.h"
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/common/referrer.h"
+@@ -53,6 +58,19 @@
+ #include "mojo/public/cpp/bindings/callback_helpers.h"
+ #include "net/http/http_response_headers.h"
+ #include "net/http/http_status_code.h"
++#include "net/http/http_util.h"
++#include "net/base/url_util.h"
++#include "net/base/net_errors.h"
++#include "services/network/public/cpp/resource_request.h"
++#include "services/network/public/cpp/shared_url_loader_factory.h"
++#include "services/network/public/cpp/simple_url_loader.h"
++#include "services/network/public/mojom/client_security_state.mojom.h"
++#include "services/network/public/mojom/url_loader.mojom.h"
++#include "components/translate/core/browser/translate_prefs.h"
++#if BUILDFLAG(IS_WIN)
++#include <windows.h>
++#include <wincred.h>
++#endif
+ #include "services/metrics/public/cpp/ukm_source_id.h"
+ #include "ui/accessibility/accessibility_features.h"
+ #include "url/gurl.h"
+@@ -60,6 +78,226 @@
+ 
+ namespace translate {
+ 
++
++
++// A session exists only for an explicitly initiated translation of one page.
++class FoxiumTranslationSession {
++ public:
++  using Callback = mojom::ContentTranslateDriver::TranslateFoxiumTextCallback;
++
++  FoxiumTranslationSession(FoxiumTranslationProvider provider,
++                           content::RenderFrameHost* frame,
++                           std::string_view target)
++      : provider_(provider), frame_(frame->GetGlobalId()),
++        document_(frame->GetDocumentToken()), target_(target),
++        expires_(base::TimeTicks::Now() + base::Minutes(5)),
++        factory_(frame->GetBrowserContext()->GetDefaultStoragePartition()
++                     ->GetURLLoaderFactoryForBrowserProcess()) {}
++
++  void Translate(content::RenderFrameHost* frame, const std::string& text,
++                 const std::string& source, const std::string& target,
++                 Callback callback) {
++    if (!frame || frame->GetGlobalId() != frame_ ||
++        frame->GetDocumentToken() != document_ || !frame->IsActive() ||
++        !frame->IsInPrimaryMainFrame() || target != target_ || loader_ ||
++        base::TimeTicks::Now() >= expires_ || text.empty() ||
++        text.size() > 16384 || text.size() > remaining_ || requests_ >= 400 ||
++        !ValidLanguage(source) || !ValidLanguage(target)) {
++      std::move(callback).Run(false, "", "");
++      return;
++    }
++    auto credentials = ReadCredentials(provider_);
++    if (!credentials) {
++      std::move(callback).Run(false, "", "");
++      return;
++    }
++    const std::string* key = credentials->FindString("key");
++    if (!key || key->empty() || key->size() > 1024 ||
++        !net::HttpUtil::IsValidHeaderValue(*key)) {
++      std::move(callback).Run(false, "", "");
++      return;
++    }
++
++    auto request = std::make_unique<network::ResourceRequest>();
++    request->method = "POST";
++    request->credentials_mode = network::mojom::CredentialsMode::kOmit;
++    request->redirect_mode = network::mojom::RedirectMode::kError;
++    auto security_state = network::mojom::ClientSecurityState::New();
++    security_state->ip_address_space = network::mojom::IPAddressSpace::kPublic;
++    security_state->is_web_secure_context = true;
++    security_state->local_network_access_request_policy =
++        network::mojom::LocalNetworkAccessRequestPolicy::kBlock;
++    request->trusted_params.emplace();
++    request->trusted_params->client_security_state = std::move(security_state);
++
++    const bool automatic = source == "auto" || source == "und";
++    base::Value body;
++    if (provider_ == FoxiumTranslationProvider::kYandex) {
++      request->url = GURL("https://translate.api.cloud.yandex.net/translate/v2/translate");
++      request->headers.SetHeader("Authorization", "Api-Key " + *key);
++      base::DictValue dict;
++      dict.Set("targetLanguageCode", LanguageForProvider(target, false));
++      if (!automatic) dict.Set("sourceLanguageCode", LanguageForProvider(source, true));
++      if (const auto* folder = credentials->FindString("folder"); folder && !folder->empty())
++        dict.Set("folderId", *folder);
++      base::ListValue texts;
++      texts.Append(text);
++      dict.Set("texts", std::move(texts));
++      dict.Set("format", "PLAIN_TEXT");
++      body = base::Value(std::move(dict));
++    } else if (provider_ == FoxiumTranslationProvider::kDeepL) {
++      request->url = GURL(key->ends_with(":fx") ? "https://api-free.deepl.com/v2/translate"
++                                                : "https://api.deepl.com/v2/translate");
++      request->headers.SetHeader("Authorization", "DeepL-Auth-Key " + *key);
++      base::DictValue dict;
++      base::ListValue texts;
++      texts.Append(text);
++      dict.Set("text", std::move(texts));
++      dict.Set("target_lang", LanguageForProvider(target, false));
++      if (!automatic) dict.Set("source_lang", LanguageForProvider(source, true));
++      body = base::Value(std::move(dict));
++    } else if (provider_ == FoxiumTranslationProvider::kMicrosoft) {
++      request->url = GURL("https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&textType=plain");
++      request->url = net::AppendQueryParameter(request->url, "to", LanguageForProvider(target, false));
++      if (!automatic)
++        request->url = net::AppendQueryParameter(request->url, "from", LanguageForProvider(source, true));
++      request->headers.SetHeader("Ocp-Apim-Subscription-Key", *key);
++      if (const auto* region = credentials->FindString("region"); region && !region->empty()) {
++        if (!ValidLanguage(*region)) {
++          std::move(callback).Run(false, "", "");
++          return;
++        }
++        request->headers.SetHeader("Ocp-Apim-Subscription-Region", *region);
++      }
++      base::DictValue dict;
++      dict.Set("Text", text);
++      base::ListValue texts;
++      texts.Append(std::move(dict));
++      body = base::Value(std::move(texts));
++    } else {
++      std::move(callback).Run(false, "", "");
++      return;
++    }
++    auto json = base::WriteJson(body);
++    if (!json) {
++      std::move(callback).Run(false, "", "");
++      return;
++    }
++    remaining_ -= text.size();
++    ++requests_;
++    const auto annotation = net::DefineNetworkTrafficAnnotation(
++        "foxium_external_translation", R"(
++        semantics {
++          sender: "Foxium selected translation service"
++          description: "Translates visible text in an explicitly selected page."
++          trigger: "A user selects the translation service and approves translation."
++          data: "Visible text and language codes; locally configured service credential."
++          destination: OTHER
++          destination_other: "Yandex Cloud, DeepL or Microsoft Translator, according to user choice."
++        }
++        policy {
++          cookies_allowed: NO
++          setting: "Controlled by the user's translation service choice and confirmation."
++          policy_exception_justification: "User-requested translation."
++        })");
++    loader_ = network::SimpleURLLoader::Create(std::move(request), annotation);
++    loader_->AttachStringForUpload(*json, "application/json");
++    loader_->SetTimeoutDuration(base::Seconds(30));
++    loader_->DownloadToString(factory_.get(),
++        base::BindOnce(&FoxiumTranslationSession::OnResult,
++                       base::Unretained(this), std::move(callback)), 512 * 1024);
++  }
++
++ private:
++  static bool ValidLanguage(std::string_view value) {
++    return !value.empty() && value.size() <= 32 &&
++        std::ranges::all_of(value, [](char c) {
++          return base::IsAsciiAlpha(c) || base::IsAsciiDigit(c) || c == '-';
++        });
++  }
++
++  std::string LanguageForProvider(std::string_view value, bool source) const {
++    std::string lang = base::ToLowerASCII(value);
++    if (lang == "iw") lang = "he";
++    if (lang == "jw") lang = "jv";
++    if (provider_ == FoxiumTranslationProvider::kDeepL) {
++      if (lang == "zh-cn" || lang == "zh-tw")
++        return source ? "ZH" : (lang == "zh-cn" ? "ZH-HANS" : "ZH-HANT");
++      if (!source && lang == "en") return "EN-US";
++      if (!source && lang == "pt") return "PT-PT";
++      if (source && (lang == "en-us" || lang == "en-gb")) return "EN";
++      return base::ToUpperASCII(lang);
++    }
++    if (provider_ == FoxiumTranslationProvider::kMicrosoft) {
++      if (lang == "zh-cn") return "zh-Hans";
++      if (lang == "zh-tw") return "zh-Hant";
++      if (lang == "no") return "nb";
++    }
++    if (provider_ == FoxiumTranslationProvider::kYandex &&
++        (lang == "zh-cn" || lang == "zh-tw")) return "zh";
++    return lang;
++  }
++
++  static std::optional<base::DictValue> ReadCredentials(FoxiumTranslationProvider provider) {
++#if BUILDFLAG(IS_WIN)
++    const wchar_t* name = nullptr;
++    switch (provider) {
++      case FoxiumTranslationProvider::kYandex: name = L"Foxium/Translate/Yandex"; break;
++      case FoxiumTranslationProvider::kDeepL: name = L"Foxium/Translate/DeepL"; break;
++      case FoxiumTranslationProvider::kMicrosoft: name = L"Foxium/Translate/Microsoft"; break;
++      default: return std::nullopt;
++    }
++    PCREDENTIALW credential = nullptr;
++    if (!::CredReadW(name, CRED_TYPE_GENERIC, 0, &credential)) return std::nullopt;
++    auto value = base::JSONReader::Read(
++        std::string_view(reinterpret_cast<const char*>(credential->CredentialBlob),
++                         credential->CredentialBlobSize), base::JSON_PARSE_RFC);
++    ::SecureZeroMemory(credential->CredentialBlob, credential->CredentialBlobSize);
++    ::CredFree(credential);
++    if (value && value->is_dict()) return std::move(*value).TakeDict();
++#endif
++    return std::nullopt;
++  }
++
++  void OnResult(Callback callback, std::optional<std::string> response) {
++    bool ok = loader_->NetError() == net::OK && response.has_value();
++    loader_.reset();
++    auto value = ok ? base::JSONReader::Read(*response, base::JSON_PARSE_RFC) : std::nullopt;
++    const base::DictValue* result = nullptr;
++    std::string detected;
++    if (value && provider_ == FoxiumTranslationProvider::kMicrosoft && value->is_list() && !value->GetList().empty()) {
++      const auto* entry = value->GetList().front().GetIfDict();
++      if (entry) {
++        if (const auto* detected_language = entry->FindDict("detectedLanguage")) {
++          if (const auto* language = detected_language->FindString("language")) detected = *language;
++        }
++        const auto* list = entry->FindList("translations");
++        if (list && !list->empty()) result = list->front().GetIfDict();
++      }
++    } else if (value && value->is_dict()) {
++      const auto* list = value->GetDict().FindList("translations");
++      if (list && !list->empty()) result = list->front().GetIfDict();
++      if (result) {
++        const char* field = provider_ == FoxiumTranslationProvider::kDeepL ?
++            "detected_source_language" : "detectedLanguageCode";
++        if (const auto* language = result->FindString(field)) detected = *language;
++      }
++    }
++    const std::string* translated = result ? result->FindString("text") : nullptr;
++    std::move(callback).Run(translated && !translated->empty(), translated ? *translated : "",
++                            base::ToLowerASCII(detected));
++  }
++
++  const FoxiumTranslationProvider provider_;
++  const content::GlobalRenderFrameHostId frame_;
++  const blink::DocumentToken document_;
++  const std::string target_;
++  const base::TimeTicks expires_;
++  size_t remaining_ = 1024 * 1024;
++  unsigned requests_ = 0;
++  scoped_refptr<network::SharedURLLoaderFactory> factory_;
++  std::unique_ptr<network::SimpleURLLoader> loader_;
++};
+ BASE_FEATURE(kTranslateValidateRegisterPageFrame,
+              base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+@@ -284,13 +522,27 @@ void ContentTranslateDriver::TranslatePage(int page_seq_no,
+     return;
+   }
+   PageAgents& page_agents = translate_agents_[page_seq_no];
++  const uint64_t generation = ++foxium_translation_generation_;
++  foxium_translation_session_.reset();
++  const auto provider = GetFoxiumTranslationProvider(
++      translate_manager_->translate_client()->GetPrefs());
++  auto* frame = web_contents()->GetPrimaryMainFrame();
++  if (provider != FoxiumTranslationProvider::kGoogle &&
++      translate_script.starts_with("// Foxium translation adapter " +
++                                   std::to_string(static_cast<int>(provider)) + "\n") &&
++      !IsIncognito() && frame && frame->IsActive() &&
++      frame->GetLastCommittedURL().SchemeIs("https") &&
++      !IsPdfTranslation()) {
++    foxium_translation_session_ = std::make_unique<FoxiumTranslationSession>(
++        provider, frame, target_lang);
++  }
+ 
+   // Use a BarrierCallback to aggregate results from all agents and call
+   // OnAllPagesTranslated once all agents have finished translating.
+   auto barrier_callback = base::BarrierCallback<TranslationResult>(
+       agents.size(),
+       base::BindOnce(&ContentTranslateDriver::OnAllPagesTranslated,
+-                     weak_pointer_factory_.GetWeakPtr()));
++                     weak_pointer_factory_.GetWeakPtr(), generation));
+ 
+   for (mojom::TranslateAgent* agent : agents) {
+     // The main agent may not be bound, e.g. if only Reading Mode's agent is.
+@@ -325,6 +577,8 @@ void ContentTranslateDriver::TranslatePage(int page_seq_no,
+ }
+ 
+ void ContentTranslateDriver::RevertTranslation(int page_seq_no) {
++  ++foxium_translation_generation_;
++  foxium_translation_session_.reset();
+   // Reverting also stops a translation that's in progress (see
+   // TranslateManager::CancelPendingTranslation()), so it can't time out.
+   StopPdfTranslationTimer();
+@@ -521,6 +775,11 @@ void ContentTranslateDriver::DidFinishNavigation(
+   if (!navigation_handle->IsInPrimaryMainFrame()) {
+     return;
+   }
++  if (!navigation_handle->IsSameDocument()) {
++    ++foxium_translation_generation_;
++    foxium_translation_session_.reset();
++  }
++
+ 
+   // Store the main frame committed URL.
+   last_committed_url_ = web_contents()->GetLastCommittedURL();
+@@ -614,6 +873,18 @@ void ContentTranslateDriver::MojoReceiver::RegisterPage(
+                         page_level_translation_criteria_met);
+ }
+ 
++void ContentTranslateDriver::MojoReceiver::TranslateFoxiumText(
++    const std::string& text, const std::string& source, const std::string& target,
++    TranslateFoxiumTextCallback callback) {
++  auto* frame = content::RenderFrameHost::FromID(receivers_.current_context());
++  if (!driver_->foxium_translation_session_ || !driver_->web_contents() ||
++      !frame || frame != driver_->web_contents()->GetPrimaryMainFrame()) {
++    std::move(callback).Run(false, "", "");
++    return;
++  }
++  driver_->foxium_translation_session_->Translate(
++      frame, text, source, target, std::move(callback));
++}
+ void ContentTranslateDriver::AddReceiver(
+     mojo::PendingReceiver<translate::mojom::ContentTranslateDriver> receiver,
+     content::RenderFrameHost* render_frame_host) {
+@@ -687,7 +958,9 @@ void ContentTranslateDriver::RegisterPage(
+ }
+ 
+ void ContentTranslateDriver::OnAllPagesTranslated(
+-    const std::vector<TranslationResult>& results) {
++    uint64_t generation, const std::vector<TranslationResult>& results) {
++  if (generation != foxium_translation_generation_) return;
++  foxium_translation_session_.reset();
+   if (results.empty()) {
+     return;
+   }
+diff --git a/components/translate/content/browser/content_translate_driver.h b/components/translate/content/browser/content_translate_driver.h
+index 163ed597af..f8f02351b3 100644
+--- a/components/translate/content/browser/content_translate_driver.h
++++ b/components/translate/content/browser/content_translate_driver.h
+@@ -6,6 +6,7 @@
+ #define COMPONENTS_TRANSLATE_CONTENT_BROWSER_CONTENT_TRANSLATE_DRIVER_H_
+ 
+ #include <map>
++#include <memory>
+ #include <optional>
+ #include <string>
+ #include <string_view>
+@@ -47,6 +48,7 @@ BASE_DECLARE_FEATURE(kTranslateValidateRegisterPageFrame);
+ 
+ struct LanguageDetectionDetails;
+ class TranslateManager;
++class FoxiumTranslationSession;
+ 
+ // Content implementation of TranslateDriver.
+ class ContentTranslateDriver : public TranslateDriver,
+@@ -181,6 +183,10 @@ class ContentTranslateDriver : public TranslateDriver,
+         const translate::LanguageDetectionDetails& details,
+         bool page_level_translation_criteria_met) override;
+ 
++    void TranslateFoxiumText(const std::string& text, const std::string& source,
++                             const std::string& target,
++                             TranslateFoxiumTextCallback callback) override;
++
+    private:
+     const raw_ref<translate::ContentTranslateDriver> driver_;
+     mojo::ReceiverSet<translate::mojom::ContentTranslateDriver,
+@@ -205,7 +211,10 @@ class ContentTranslateDriver : public TranslateDriver,
+     bool side_panel_agent_translated = false;
+   };
+ 
+-  void OnAllPagesTranslated(const std::vector<TranslationResult>& results);
++  void OnAllPagesTranslated(uint64_t generation, const std::vector<TranslationResult>& results);
++
++  uint64_t foxium_translation_generation_ = 0;
++  std::unique_ptr<FoxiumTranslationSession> foxium_translation_session_;
+ 
+   // Starts timing the PDF translation in `timed_pdf_translation_`, if the
+   // contents are visible. Starting it again restarts the full timeout.
+diff --git a/components/translate/content/common/translate.mojom b/components/translate/content/common/translate.mojom
+index 472870508b..52c8799aca 100644
+--- a/components/translate/content/common/translate.mojom
++++ b/components/translate/content/common/translate.mojom
+@@ -122,4 +122,8 @@ interface ContentTranslateDriver {
+   RegisterPage(pending_remote<TranslateAgent> translate_agent,
+                LanguageDetectionDetails details,
+                bool translation_critiera_met);
++
++  // Bounded text request for a manually selected Foxium translation service.
++  TranslateFoxiumText(string text, string source, string target)
++      => (bool ok, string translated, string detected);
+ };
+diff --git a/components/translate/content/renderer/translate_agent.cc b/components/translate/content/renderer/translate_agent.cc
+index c4aa28e319..e78381b5ee 100644
+--- a/components/translate/content/renderer/translate_agent.cc
++++ b/components/translate/content/renderer/translate_agent.cc
+@@ -15,6 +15,7 @@
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
+ #include "base/json/string_escape.h"
++#include "base/json/json_reader.h"
+ #include "base/location.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/metrics/histogram_macros.h"
+@@ -215,6 +216,7 @@ void TranslateAgent::PdfPageCaptured(const std::u16string& contents,
+ 
+ void TranslateAgent::CancelPendingTranslation() {
+   weak_method_factory_.InvalidateWeakPtrs();
++  foxium_request_pending_ = false;
+   // Make sure to send the cancelled response back.
+   if (translate_callback_pending_) {
+     std::move(translate_callback_pending_)
+@@ -490,8 +492,12 @@ void TranslateAgent::TranslateFrame(const std::string& translate_script,
+     return;  // We navigated away, nothing to do.
+   }
+ 
++  const bool new_foxium_adapter = translate_script.starts_with("// Foxium translation adapter ");
++  const bool new_external_provider = new_foxium_adapter && !translate_script.starts_with("// Foxium translation adapter 0");
++
+   // A similar translation is already under way, nothing to do.
+-  if (translate_callback_pending_ && target_lang_ == target_lang) {
++  if (translate_callback_pending_ && target_lang_ == target_lang &&
++      !new_foxium_adapter && !foxium_adapter_) {
+     // This request is ignored.
+     std::move(callback).Run(true, source_lang, target_lang,
+                             TranslateErrors::NONE);
+@@ -517,6 +523,13 @@ void TranslateAgent::TranslateFrame(const std::string& translate_script,
+   // Executing script may spin a nested run loop that detaches the frame and
+   // deletes |this|.
+   auto weak_this = weak_pointer_factory_.GetWeakPtr();
++  if ((foxium_adapter_ || new_foxium_adapter) && IsTranslateLibAvailable()) {
++    if (!weak_this) return;
++    ExecuteScript("cr.googleTranslate.revert(); delete cr.googleTranslate;");
++    if (!weak_this) return;
++  }
++  foxium_adapter_ = new_foxium_adapter;
++  foxium_external_provider_ = new_external_provider;
+   if (!IsTranslateLibAvailable()) {
+     if (!weak_this) {
+       return;
+@@ -559,6 +572,10 @@ void TranslateAgent::CheckTranslateStatus() {
+   // Executing script may spin a nested run loop that detaches the frame and
+   // deletes |this|.
+   auto weak_this = weak_pointer_factory_.GetWeakPtr();
++  if (foxium_external_provider_) {
++    RequestFoxiumTranslationBatch();
++    if (!weak_this) return;
++  }
+   // First check if there was an error.
+   if (HasTranslationFailed()) {
+     if (!weak_this) {
+@@ -628,6 +645,38 @@ void TranslateAgent::CheckTranslateStatus() {
+       AdjustDelay(kTranslateStatusCheckDelayMs));
+ }
+ 
++void TranslateAgent::RequestFoxiumTranslationBatch() {
++  if (foxium_request_pending_ || !translate_callback_pending_) return;
++  auto weak_this = weak_pointer_factory_.GetWeakPtr();
++  std::string request = ExecuteScriptAndGetStringResult(
++      "JSON.stringify(cr.googleTranslate.takeRequest() || null)");
++  if (!weak_this) return;
++  auto value = base::JSONReader::Read(request, base::JSON_PARSE_RFC);
++  if (!value || !value->is_dict()) return;
++  const auto& dict = value->GetDict();
++  auto id = dict.FindInt("id");
++  const auto* text = dict.FindString("text");
++  const auto* source = dict.FindString("source");
++  const auto* target = dict.FindString("target");
++  if (!id || !text || !source || !target) return;
++  foxium_request_pending_ = true;
++  GetTranslateHandler()->TranslateFoxiumText(
++      *text, *source, *target,
++      base::BindOnce(&TranslateAgent::OnFoxiumTranslationBatch,
++                     weak_method_factory_.GetWeakPtr(), *id));
++}
++
++void TranslateAgent::OnFoxiumTranslationBatch(int request_id,
++                                             bool ok,
++                                             const std::string& translated,
++                                             const std::string& detected) {
++  foxium_request_pending_ = false;
++  if (!translate_callback_pending_) return;
++  ExecuteScript("cr.googleTranslate.completeRequest(" +
++                std::to_string(request_id) + "," + (ok ? "true" : "false") + "," +
++                base::GetQuotedJSONString(translated) + "," +
++                base::GetQuotedJSONString(detected) + ");");
++}
+ void TranslateAgent::TranslatePageImpl(int count) {
+   DCHECK_LT(count, kMaxTranslateInitCheckAttempts);
+   // Executing script may spin a nested run loop that detaches the frame and
+diff --git a/components/translate/content/renderer/translate_agent.h b/components/translate/content/renderer/translate_agent.h
+index 2f6a208d4e..7f30a3f8b6 100644
+--- a/components/translate/content/renderer/translate_agent.h
++++ b/components/translate/content/renderer/translate_agent.h
+@@ -164,6 +164,10 @@ class TranslateAgent : public blink::WebLocalFrameObserver,
+   // notifies the browser accordingly.  If the translation has not terminated,
+   // posts a task to check again later.
+   void CheckTranslateStatus();
++  void RequestFoxiumTranslationBatch();
++  void OnFoxiumTranslationBatch(int request_id, bool ok,
++                                const std::string& translated,
++                                const std::string& detected);
+ 
+   // Called by TranslatePage to do the actual translation.  |count| is used to
+   // limit the number of retries.
+@@ -181,6 +185,9 @@ class TranslateAgent : public blink::WebLocalFrameObserver,
+   TranslateFrameCallback translate_callback_pending_;
+   std::string source_lang_;
+   std::string target_lang_;
++  bool foxium_adapter_ = false;
++  bool foxium_external_provider_ = false;
++  bool foxium_request_pending_ = false;
+ 
+   // The world ID to use for script execution.
+   int world_id_;
 diff --git a/components/translate/core/browser/translate_manager.cc b/components/translate/core/browser/translate_manager.cc
-index 519a5ddb27..739b88d7ca 100644
+index 519a5ddb27..93c00257fa 100644
 --- a/components/translate/core/browser/translate_manager.cc
 +++ b/components/translate/core/browser/translate_manager.cc
 @@ -212,7 +212,7 @@ bool TranslateManager::CanManuallyTranslateInternal(bool menu_logging,
@@ -10602,13 +11323,21 @@ index 519a5ddb27..739b88d7ca 100644
        !::google_apis::HasAPIKeyConfigured()) {
      if (!menu_logging) {
        return false;
-@@ -390,6 +390,18 @@ void TranslateManager::TranslatePage(std::string_view original_source_lang,
+@@ -389,7 +389,26 @@ void TranslateManager::TranslatePage(std::string_view original_source_lang,
+                                      std::string_view target_lang,
                                       bool triggered_from_menu,
                                       TranslationType translation_type) {
++  const auto provider = GetFoxiumTranslationProvider(translate_client_->GetPrefs());
++  const bool external_provider = provider != FoxiumTranslationProvider::kGoogle;
++  const bool manual = translation_type == TranslationType::kManualUiInitialTranslation ||
++      translation_type == TranslationType::kManualUiReTranslation ||
++      translation_type == TranslationType::kManualContextMenuInitialTranslation ||
++      translation_type == TranslationType::kManualContextMenuReTranslation;
++  if (external_provider && !manual) return;
    const GURL& page_url = translate_driver_->GetVisibleURL();
 +  // The keyless Foxium adapter sends document text to a third-party service.
 +  // Restrict it to explicit user navigation on public HTTPS pages.
-+  if (!::google_apis::HasAPIKeyConfigured() &&
++  if ((external_provider || !::google_apis::HasAPIKeyConfigured()) &&
 +      (translate_driver_->IsIncognito() || !page_url.SchemeIs("https") ||
 +       net::IsHostnameNonUnique(page_url.host()) || page_url.has_username() ||
 +       page_url.has_password() ||
@@ -10621,27 +11350,87 @@ index 519a5ddb27..739b88d7ca 100644
    language_state_.SetTranslationType(translation_type);
    // TODO(crbug.com/40898004): Very rarely, users can reach a state where this
    // Translate code is called on a page ineligible for translation. It is
+@@ -475,6 +494,11 @@ void TranslateManager::TranslatePage(std::string_view original_source_lang,
+ 
+   GetActiveTranslateMetricsLogger()->LogTranslationStarted(translation_type);
+ 
++  if (external_provider) {
++    DoTranslatePage(TranslateScript::GetFoxiumAdapterScript(provider), source_lang,
++                    target_lang);
++    return;
++  }
+   TranslateScript* script = TranslateDownloadManager::GetInstance()->script();
+   DCHECK(script != nullptr);
+ 
+diff --git a/components/translate/core/browser/translate_prefs.cc b/components/translate/core/browser/translate_prefs.cc
+index 0ea2ce979f..7fae8fecba 100644
+--- a/components/translate/core/browser/translate_prefs.cc
++++ b/components/translate/core/browser/translate_prefs.cc
+@@ -44,6 +44,16 @@
+ #include "ui/base/l10n/l10n_util_collator.h"
+ 
+ namespace translate {
++FoxiumTranslationProvider GetFoxiumTranslationProvider(const PrefService* prefs) {
++  if (!prefs || !prefs->FindPreference(kFoxiumTranslationProviderPref))
++    return FoxiumTranslationProvider::kGoogle;
++  switch (prefs->GetInteger(kFoxiumTranslationProviderPref)) {
++    case 1: return FoxiumTranslationProvider::kYandex;
++    case 2: return FoxiumTranslationProvider::kDeepL;
++    case 3: return FoxiumTranslationProvider::kMicrosoft;
++    default: return FoxiumTranslationProvider::kGoogle;
++  }
++}
+ namespace {
+ 
+ using ::base::i18n::GetKnownLanguageTag;
+@@ -934,6 +944,7 @@ void TranslatePrefs::ReportAcceptedAfterForceTriggerOnEnglishPages() {
+ // static
+ void TranslatePrefs::RegisterProfilePrefs(
+     user_prefs::PrefRegistrySyncable* registry) {
++  registry->RegisterIntegerPref(kFoxiumTranslationProviderPref, 0);
+   registry->RegisterListPref(kPrefNeverPromptSitesDeprecated);
+   registry->RegisterDictionaryPref(
+       prefs::kPrefNeverPromptSitesWithTime,
+diff --git a/components/translate/core/browser/translate_prefs.h b/components/translate/core/browser/translate_prefs.h
+index e46ae2c82e..d56deedfa3 100644
+--- a/components/translate/core/browser/translate_prefs.h
++++ b/components/translate/core/browser/translate_prefs.h
+@@ -36,6 +36,10 @@ class LanguageTag;
+ }
+ 
+ namespace translate {
++// Foxium translation service is a local, non-syncing profile preference.
++inline constexpr char kFoxiumTranslationProviderPref[] = "foxium.translate.provider";
++enum class FoxiumTranslationProvider { kGoogle = 0, kYandex = 1, kDeepL = 2, kMicrosoft = 3 };
++FoxiumTranslationProvider GetFoxiumTranslationProvider(const PrefService* prefs);
+ 
+ // LINT.IfChange(DataRegion)
+ // Enum representing the data region for translation.
 diff --git a/components/translate/core/browser/translate_script.cc b/components/translate/core/browser/translate_script.cc
-index 29fd9dc733..4810202373 100644
+index 29fd9dc733..3fddba6aa2 100644
 --- a/components/translate/core/browser/translate_script.cc
 +++ b/components/translate/core/browser/translate_script.cc
-@@ -99,6 +99,147 @@ void TranslateScript::Request(RequestCallback callback,
-     return;
+@@ -85,6 +85,174 @@ void TranslateScript::ClearIfDataRegionChanged(PrefService* prefs) {
    }
+ }
  
-+  // Foxium uses a local adapter for manual full-page translations when
-+  // the keyed Translate Element service is unavailable.
-+  if (!google_apis::HasAPIKeyConfigured()) {
-+    data_ = R"FOXIUM(
++std::string TranslateScript::GetFoxiumAdapterScript(FoxiumTranslationProvider provider) {
++  return base::StringPrintf("// Foxium translation adapter %d\nglobalThis.__foxiumTranslationProvider=%d;\n",
++      static_cast<int>(provider), static_cast<int>(provider)) +
++      R"FOXIUM(
 +// Runs in Chromium's isolated translation world.
 +(() => {
 +  const skip = 'script,style,noscript,textarea,input,select,code,pre,svg,math,' +
 +      '[translate="no"],.notranslate,[hidden],[aria-hidden="true"],[contenteditable]';
-+  let active;
++  const provider = globalThis.__foxiumTranslationProvider;
++  let active, pending;
++  let requestId = 0;
 +  const originals = new Map();
 +
 +  function revert() {
 +    active?.abort();
++    pending?.reject(Error("Translation cancelled"));
++    pending = null;
 +    active = null;
 +    for (const [node, {before, after}] of originals) {
 +      if (node.data === after) node.data = before;
@@ -10680,6 +11469,16 @@ index 29fd9dc733..4810202373 100644
 +    const url = new URL('https://translate.googleapis.com/translate_a/single');
 +    url.search = new URLSearchParams({client:'gtx', sl:source || 'auto', tl:target, dt:'t'});
 +    async function request(text) {
++      if (provider !== 0) {
++        const result = await new Promise((resolve, reject) => {
++          pending = {id: ++requestId, source: url.searchParams.get('sl'),
++                     target, text, resolve, reject, sent: false};
++        });
++        job.signal.throwIfAborted();
++        if ((!api.sourceLang || api.sourceLang === 'auto') && result.detected)
++          api.sourceLang = result.detected;
++        return result.text;
++      }
 +      const response = await fetch(url, {
 +        method:'POST', credentials:'omit', referrerPolicy:'no-referrer',
 +        body:new URLSearchParams({q:text}),
@@ -10701,7 +11500,8 @@ index 29fd9dc733..4810202373 100644
 +        for (const part of parts) output.push(await request(part));
 +        values = [output.join(' ')];
 +      } else {
-+        values = (await request(keys.join('\n\n'))).split(/\n+/);
++        const translated = await request(keys.join('\n\n'));
++        values = keys.length === 1 ? [translated] : translated.split(/\n+/);
 +        if (values.length !== keys.length && keys.length > 1) {
 +          const mid = Math.floor(keys.length / 2);
 +          await translateBatch(keys.slice(0,mid));
@@ -10742,11 +11542,25 @@ index 29fd9dc733..4810202373 100644
 +    libReady:true, readyTime:0, loadTime:0, translationTime:0,
 +    finished:false, error:false, errorCode:0, sourceLang:'',
 +    revert,
++    takeRequest() {
++      if (!pending || pending.sent) return null;
++      pending.sent = true;
++      const {id, source, target, text} = pending;
++      return {id, source, target, text};
++    },
++    completeRequest(id, ok, text, detected) {
++      if (!pending || pending.id !== id) return;
++      const current = pending;
++      pending = null;
++      if (ok && typeof text === 'string' && text.trim()) current.resolve({text, detected});
++      else current.reject(Error('Translation service failed'));
++    },
 +    translate(source,target) {
 +      revert();
++      const service = ['Google Translate', 'Yandex Translate', 'DeepL', 'Microsoft Translator'][provider];
 +      const notice = navigator.language.startsWith('ru')
-+        ? 'Для перевода Foxium отправит видимый текст страницы сервису Google Translate. Продолжить?'
-+        : 'Foxium will send visible page text to Google Translate. Continue?';
++        ? `Для перевода Foxium отправит видимый текст страницы сервису ${service}. Продолжить?`
++        : `Foxium will send visible page text to ${service}. Continue?`;
 +      if (!window.confirm(notice)) {
 +        Object.assign(api,{finished:false,error:true,errorCode:6,sourceLang:source});
 +        return false;
@@ -10766,6 +11580,19 @@ index 29fd9dc733..4810202373 100644
 +  globalThis.cr.googleTranslate = api;
 +})();
 +)FOXIUM";
++}
++
+ void TranslateScript::Request(RequestCallback callback,
+                               bool is_incognito,
+                               PrefService* prefs) {
+@@ -99,6 +267,14 @@ void TranslateScript::Request(RequestCallback callback,
+     return;
+   }
+ 
++  // Foxium uses a local adapter for manual full-page translations when
++  // the keyed Translate Element service is unavailable.
++  if (!google_apis::HasAPIKeyConfigured()) {
++    data_ = GetFoxiumAdapterScript(FoxiumTranslationProvider::kGoogle);
 +    callback_list_.Notify(true);
 +    return;
 +  }
@@ -10773,6 +11600,19 @@ index 29fd9dc733..4810202373 100644
    GURL translate_script_url = GetTranslateScriptURL();
  
    if (base::FeatureList::IsEnabled(kTranslateElementRegionalization)) {
+diff --git a/components/translate/core/browser/translate_script.h b/components/translate/core/browser/translate_script.h
+index 0ab572edd3..b62ba34f73 100644
+--- a/components/translate/core/browser/translate_script.h
++++ b/components/translate/core/browser/translate_script.h
+@@ -60,6 +60,8 @@ class TranslateScript {
+   // Returns the URL to be used to load the translate script.
+   static GURL GetTranslateScriptURL();
+ 
++  static std::string GetFoxiumAdapterScript(FoxiumTranslationProvider provider);
++
+  private:
+   friend class TranslateScriptTest;
+   FRIEND_TEST_ALL_PREFIXES(TranslateScriptTest, CheckScriptParameters);
 diff --git a/content/browser/renderer_host/spare_render_process_host_manager_impl.cc b/content/browser/renderer_host/spare_render_process_host_manager_impl.cc
 index 5fa60696da..86630aa6a2 100644
 --- a/content/browser/renderer_host/spare_render_process_host_manager_impl.cc
@@ -10805,6 +11645,154 @@ index efe7a80a8f..60222875c2 100644
             /*display_globally=*/true,
             /*display_countries=*/{},
         },
+diff --git a/net/http/http_log_util.cc b/net/http/http_log_util.cc
+index bc0733473d..9323e5ff60 100644
+--- a/net/http/http_log_util.cc
++++ b/net/http/http_log_util.cc
+@@ -45,7 +45,13 @@ std::string ElideHeaderValueForNetLog(NetLogCaptureMode capture_mode,
+                                       std::string_view value) {
+   std::string_view redact;
+ 
+-  if (!NetLogCaptureIncludesSensitive(capture_mode)) {
++  // Translation API credentials are never included in HTTP header logs.
++  if (base::EqualsCaseInsensitiveASCII(header, "Ocp-Apim-Subscription-Key") ||
++      (base::EqualsCaseInsensitiveASCII(header, "authorization") &&
++       (base::StartsWith(value, "Api-Key ", base::CompareCase::INSENSITIVE_ASCII) ||
++        base::StartsWith(value, "DeepL-Auth-Key ", base::CompareCase::INSENSITIVE_ASCII)))) {
++    redact = value;
++  } else if (!NetLogCaptureIncludesSensitive(capture_mode)) {
+     if (base::EqualsCaseInsensitiveASCII(header, "set-cookie") ||
+         base::EqualsCaseInsensitiveASCII(header, "set-cookie2") ||
+         base::EqualsCaseInsensitiveASCII(header, "cookie") ||
+diff --git a/net/http/http_log_util_unittest.cc b/net/http/http_log_util_unittest.cc
+index 29637c25b4..ae7c9212ba 100644
+--- a/net/http/http_log_util_unittest.cc
++++ b/net/http/http_log_util_unittest.cc
+@@ -36,6 +36,15 @@ TEST(HttpLogUtilTest, ElideHeaderValueForNetLog) {
+             ElideHeaderValueForNetLog(NetLogCaptureMode::kDefault,
+                                       "Proxy-Authorization", "Basic 1234"));
+ 
++  EXPECT_EQ("[10 bytes were stripped]",
++            ElideHeaderValueForNetLog(NetLogCaptureMode::kIncludeSensitive,
++                                      "Ocp-Apim-Subscription-Key", "synthetic1"));
++  EXPECT_EQ("[17 bytes were stripped]",
++            ElideHeaderValueForNetLog(NetLogCaptureMode::kIncludeSensitive,
++                                      "Authorization", "Api-Key synthetic"));
++  EXPECT_EQ("[24 bytes were stripped]",
++            ElideHeaderValueForNetLog(NetLogCaptureMode::kIncludeSensitive,
++                                      "Authorization", "DeepL-Auth-Key synthetic"));
+   // Unknown headers should pass through.
+   EXPECT_EQ("value", ElideHeaderValueForNetLog(NetLogCaptureMode::kDefault,
+                                                "Boring", "value"));
+diff --git a/third_party/blink/renderer/modules/media_capabilities/media_capabilities.cc b/third_party/blink/renderer/modules/media_capabilities/media_capabilities.cc
+index 20f4e5af60..8a5c4de123 100644
+--- a/third_party/blink/renderer/modules/media_capabilities/media_capabilities.cc
++++ b/third_party/blink/renderer/modules/media_capabilities/media_capabilities.cc
+@@ -56,6 +56,7 @@
+ #include "third_party/blink/renderer/modules/encryptedmedia/media_key_system_access.h"
+ #include "third_party/blink/renderer/modules/encryptedmedia/media_key_system_access_initializer_base.h"
+ #include "third_party/blink/renderer/modules/mediarecorder/media_recorder_handler.h"
++#include "third_party/blink/renderer/modules/mediasource/media_source.h"
+ #include "third_party/blink/renderer/platform/bindings/exception_state.h"
+ #include "third_party/blink/renderer/platform/bindings/script_state.h"
+ #include "third_party/blink/renderer/platform/bindings/v8_throw_exception.h"
+@@ -977,7 +978,10 @@ ScriptPromise<MediaCapabilitiesDecodingInfo> MediaCapabilities::decodingInfo(
+     if ((config->hasAudio() &&
+          !CheckMseSupport(audio_mime_str, audio_codec_str)) ||
+         (config->hasVideo() &&
+-         !CheckMseSupport(video_mime_str, video_codec_str))) {
++         (!CheckMseSupport(video_mime_str, video_codec_str) ||
++          MediaSource::FoxiumPrefersAlternateVideoCodec(
++              ExecutionContext::From(script_state), video_mime_str,
++              video_codec_str)))) {
+       // Unsupported EME queries should resolve with a null
+       // MediaKeySystemAccess.
+       MediaCapabilitiesDecodingInfo* info =
+diff --git a/third_party/blink/renderer/modules/mediasource/media_source.cc b/third_party/blink/renderer/modules/mediasource/media_source.cc
+index d7a96e56aa..01f54846f5 100644
+--- a/third_party/blink/renderer/modules/mediasource/media_source.cc
++++ b/third_party/blink/renderer/modules/mediasource/media_source.cc
+@@ -51,6 +51,7 @@
+ #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
+ #include "third_party/blink/renderer/platform/network/mime/content_type.h"
+ #include "third_party/blink/renderer/platform/network/mime/mime_type_registry.h"
++#include "third_party/blink/renderer/platform/weborigin/security_origin.h"
+ #include "third_party/blink/renderer/platform/wtf/functional.h"
+ #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
+ #include "third_party/perfetto/include/perfetto/tracing/track.h"
+@@ -62,6 +63,10 @@ namespace blink {
+ 
+ namespace {
+ 
++// Hardware video preference is opt-in. The local launcher enables it only
++// after confirming that AV1 is software-decoded on this computer.
++BASE_FEATURE(kFoxiumPreferHardwareVideo, base::FEATURE_DISABLED_BY_DEFAULT);
++
+ #if BUILDFLAG(ENABLE_MSE_MPEG2TS_STREAM_PARSER)
+ 
+ bool IsMp2tCodecSupported(std::string_view codec_id) {
+@@ -517,6 +522,34 @@ bool MediaSource::IsUpdating() const {
+   return false;
+ }
+ 
++// static
++bool MediaSource::FoxiumPrefersAlternateVideoCodec(
++    ExecutionContext* context,
++    const String& mime_type,
++    const String& codecs) {
++  if (!context ||
++      !base::FeatureList::IsEnabled(kFoxiumPreferHardwareVideo)) {
++    return false;
++  }
++  const SecurityOrigin* origin = context->GetSecurityOrigin();
++  if (!origin || origin->Protocol() != "https" ||
++      (origin->Host() != "www.youtube.com" &&
++       origin->Host() != "youtube.com" &&
++       origin->Host() != "m.youtube.com")) {
++    return false;
++  }
++  std::vector<std::string> codec_ids;
++  media::SplitCodecs(codecs.Ascii(), &codec_ids);
++  for (const auto& codec_id : codec_ids) {
++    auto codec = media::ParseVideoCodecString(
++        mime_type.Ascii(), codec_id, /*allow_ambiguous_matches=*/false);
++    if (codec && codec->codec == media::VideoCodec::kAV1) {
++      return true;
++    }
++  }
++  return false;
++}
++
+ // static
+ bool MediaSource::isTypeSupported(ExecutionContext* context,
+                                   const String& type) {
+@@ -562,6 +595,10 @@ bool MediaSource::IsTypeSupportedInternal(ExecutionContext* context,
+   }
+ 
+   String codecs = content_type.Parameter("codecs");
++  if (enforce_codec_specificity &&
++      FoxiumPrefersAlternateVideoCodec(context, mime_type, codecs)) {
++    return false;
++  }
+   ContentType filtered_content_type = content_type;
+ 
+ #if BUILDFLAG(ENABLE_MSE_MPEG2TS_STREAM_PARSER)
+diff --git a/third_party/blink/renderer/modules/mediasource/media_source.h b/third_party/blink/renderer/modules/mediasource/media_source.h
+index c26ee90adf..e1e1d4b55c 100644
+--- a/third_party/blink/renderer/modules/mediasource/media_source.h
++++ b/third_party/blink/renderer/modules/mediasource/media_source.h
+@@ -105,6 +105,11 @@ class MediaSource final : public EventTarget,
+ 
+   static bool isTypeSupported(ExecutionContext* context, const String& type);
+ 
++  // Opt-in streaming preference for machines without hardware AV1 decoding.
++  static bool FoxiumPrefersAlternateVideoCodec(ExecutionContext* context,
++                                              const String& mime_type,
++                                              const String& codecs);
++
+   // Helper for isTypeSupported, addSourceBuffer and SourceBuffer changeType.
+   // Set |enforce_codec_specificity| true to require fully specified mime and
+   // codecs, false otherwise.
 diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
 index f8bf44ab31..d6df9de08b 100644
 --- a/tools/gritsettings/resource_ids.spec

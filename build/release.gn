@@ -12,3 +12,6 @@ use_thin_lto = false
 chrome_pgo_phase = 2
 proprietary_codecs = true
 ffmpeg_branding = "Chrome"
+
+# Exclude Chromium development experiments from production builds.
+disable_fieldtrial_testing_config = true

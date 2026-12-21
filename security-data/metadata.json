@@ -1,7 +1,7 @@
 {
   "source": "https://hole.cert.pl/domains/v2/domains.txt",
-  "retrievedAt": "2026-12-20T19:21:40.3220458+00:00",
-  "sha256": "49fa482b64bd5e02b36e44b922c0eae03b43705ca38665beda118dbfb1a56603",
-  "entries": 131003,
-  "bytes": 2764347
+  "retrievedAt": "2026-12-21T19:09:31.8506967+00:00",
+  "sha256": "6541056d9637d32d9e8f3f95401022fe2a5f9111584911562beeee74f30bd5b4",
+  "entries": 130970,
+  "bytes": 2761674
 }
