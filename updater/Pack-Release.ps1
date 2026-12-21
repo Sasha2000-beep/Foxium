@@ -53,7 +53,9 @@ try {
         foreach ($file in $files) {
             if ($file.Extension -in '.lib','.pdb','.info') { continue }
             if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Unexpected link: $($file.FullName)" }
-            $relative = [IO.Path]::GetRelativePath($build,$file.FullName).Replace('\','/')
+            # Keep the Foxium/ archive prefix, but use Windows separators inside
+            # it so older Windows updaters can extract paths with the \\?\ prefix.
+            $relative = [IO.Path]::GetRelativePath($build,$file.FullName).Replace('/','\')
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
                 $zip,$file.FullName,('Foxium/'+$relative),[IO.Compression.CompressionLevel]::Fastest) | Out-Null
         }
@@ -64,7 +66,7 @@ try {
     foreach ($notice in 'README.md','metadata.json') {
         $noticePath = Join-Path $PSScriptRoot "..\security-data\$notice"
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-            $zip,$noticePath,"Foxium/security-data/$notice",[IO.Compression.CompressionLevel]::Fastest) | Out-Null
+            $zip,$noticePath,"Foxium/security-data\$notice",[IO.Compression.CompressionLevel]::Fastest) | Out-Null
     }
 } finally { $zip.Dispose() }
 $url = "https://github.com/Sasha2000-beep/Foxium/releases/download/$Tag/Foxium-Windows-x64.zip"

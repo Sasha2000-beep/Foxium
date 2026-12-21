@@ -258,7 +258,8 @@ internal static class FoxiumUpdater
         if (String.IsNullOrEmpty(relative) || Path.IsPathRooted(relative) ||
             relative.Split('/', '\\').Any(part => !SafePathPart(part)))
             throw new InvalidDataException("Недопустимый путь обновления.");
-        string result = Path.GetFullPath(Path.Combine(directory, relative));
+        // Extended Windows paths do not convert ZIP's forward slashes.
+        string result = Path.GetFullPath(Path.Combine(directory, relative.Replace('/', Path.DirectorySeparatorChar)));
         if (!result.StartsWith(directory.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Путь вне каталога Foxium.");
         return result;
