@@ -8,6 +8,9 @@ internal static class UpdaterInstallTest
 {
     static int Main(string[] args)
     {
+        // Match the updater entry point when invoking private methods.
+        AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
+        AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
         string fixture = Path.Combine(Path.GetFullPath(args[3]), "upgrade-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(fixture);
         ZipFile.ExtractToDirectory(args[1], fixture);

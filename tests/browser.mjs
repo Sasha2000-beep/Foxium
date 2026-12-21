@@ -27,6 +27,7 @@ export async function launch({binary=exe,extension,offline=false,lang='ru',gui=f
   const flags=['--no-first-run','--no-default-browser-check',
     '--user-data-dir='+profile,'--lang='+lang,'--remote-debugging-pipe'];
   if(!backgroundNetworking)flags.push('--disable-background-networking');
+  if(process.env.FOXIUM_TEST_PRODUCTION_DEFAULTS === '1') flags.push('--disable-field-trial-config');
   flags.push(...extraFlags);
   if(!gui)flags.push('--headless');
   if(fixture)flags.push('--no-proxy-server','--host-resolver-rules=MAP *.test 127.0.0.1, MAP * ~NOTFOUND');

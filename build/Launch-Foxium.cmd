@@ -10,5 +10,17 @@ if errorlevel 1 (
   exit /b 1
 )
 if /i "%~1"=="--prepare-only" exit /b 0
-start "" "%~dp0Foxium.exe"
+if /i "%~1"=="--video-performance" (
+  if /i "%~2"=="--prefer-hardware-video" (
+    start "" "%~dp0Foxium.exe" --enable-features=D3D12VideoDecoder,FoxiumPreferHardwareVideo
+  ) else (
+    start "" "%~dp0Foxium.exe" --enable-features=D3D12VideoDecoder
+  )
+  exit /b
+)
+if /i "%~1"=="--prefer-hardware-video" (
+  start "" "%~dp0Foxium.exe" --enable-features=FoxiumPreferHardwareVideo
+  exit /b
+)
+start "" "%~dp0Foxium.exe" --disable-field-trial-config
 exit /b %errorlevel%

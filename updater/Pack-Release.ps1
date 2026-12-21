@@ -28,7 +28,7 @@ if ((Get-FileHash -LiteralPath $listFile.FullName -Algorithm SHA256).Hash.ToLowe
     throw 'The packaged phishing list must match a fresh official CERT Polska snapshot.'
 }
 $runtime = @(
-    'Foxium.exe','FoxiumUpdater.exe','Launch-Foxium.cmd','foxium-version.txt','foxium-phishing-domains.txt','chrome.dll','chrome_renderer.dll',
+    'Foxium.exe','FoxiumUpdater.exe','Launch-Foxium.cmd','Set-TranslationKey.ps1','foxium-version.txt','foxium-phishing-domains.txt','chrome.dll','chrome_renderer.dll',
     'chrome_elf.dll','chrome_wer.dll','chrome_proxy.exe','chrome_pwa_launcher.exe','chrome_100_percent.pak',
     'chrome_200_percent.pak','resources.pak','headless_command_resources.pak','icudtl.dat',
     'libEGL.dll','libGLESv2.dll','d3dcompiler_47.dll','dxcompiler.dll','v8_context_snapshot.bin','snapshot_blob.bin',
@@ -38,7 +38,7 @@ $runtime = @(
     'First Run',"$chromiumVersion.manifest",'Logo.png','SmallLogo.png','chrome.VisualElementsManifest.xml',
     'locales','resources','MEIPreload','IwaKeyDistribution','hyphen-data','angledata'
 )
-foreach ($required in 'Foxium.exe','FoxiumUpdater.exe','Launch-Foxium.cmd','foxium-version.txt','foxium-phishing-domains.txt','chrome.dll','resources.pak','locales') {
+foreach ($required in 'Foxium.exe','FoxiumUpdater.exe','Launch-Foxium.cmd','Set-TranslationKey.ps1','foxium-version.txt','foxium-phishing-domains.txt','chrome.dll','resources.pak','locales') {
     if (!(Test-Path -LiteralPath (Join-Path $build $required))) { throw "Missing $required" }
 }
 $zip = [IO.Compression.ZipFile]::Open($archive,[IO.Compression.ZipArchiveMode]::Create)
