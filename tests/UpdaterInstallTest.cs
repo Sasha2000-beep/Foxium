@@ -20,7 +20,8 @@ internal static class UpdaterInstallTest
         var type = Assembly.LoadFrom(Path.GetFullPath(args[0])).GetType("FoxiumUpdater", true);
         var flags = BindingFlags.Static | BindingFlags.NonPublic;
         type.GetField("root", flags).SetValue(null, root);
-        type.GetMethod("Extract", flags).Invoke(null, new object[] { Path.GetFullPath(args[2]), stage });
+        string extendedStage = (string)type.GetMethod("LongPath", flags).Invoke(null, new object[] { stage });
+        type.GetMethod("Extract", flags).Invoke(null, new object[] { Path.GetFullPath(args[2]), extendedStage });
         type.GetMethod("Install", flags).Invoke(null, new object[] { stage, Path.Combine(fixture, "backup") });
         string expectedVersion = args.Length > 4 ? args[4] : "203";
         if (File.ReadAllText(Path.Combine(root, "foxium-version.txt")).Trim() != expectedVersion)

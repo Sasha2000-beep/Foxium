@@ -74,6 +74,10 @@ internal static class UpdaterSecurityTests
             Call("Extract", longArchive, longDirectory);
             string longFile = Path.Combine(longDirectory, "resources", "test.txt");
             Check(longFile.Length > 260 && File.ReadAllText((string)Call("LongPath", longFile)) == "long path test", "extract beyond MAX_PATH");
+            string extendedStage = (string)Call("LongPath", Path.Combine(directory, "extended-stage"));
+            Directory.CreateDirectory(extendedStage);
+            Call("Extract", longArchive, extendedStage);
+            Check(File.ReadAllText(Path.Combine(extendedStage, "resources", "test.txt")) == "long path test", "extract ZIP using extended staging path");
             string installRoot = Path.Combine(longDirectory, "install");
             string installFile = Path.Combine(installRoot, "resources", "test.txt");
             Directory.CreateDirectory((string)Call("LongPath", Path.GetDirectoryName(installFile)));
